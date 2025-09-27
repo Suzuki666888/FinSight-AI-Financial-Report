@@ -30,21 +30,13 @@ export default function AnalysisReport() {
   const { toast } = useToast();
   const [isExportingPDF, setIsExportingPDF] = useState(false);
 
-  if (!match || !params?.reportId) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Card className="p-8 text-center">
-          <h2 className="text-xl font-semibold mb-4">报告不存在</h2>
-          <p className="text-muted-foreground mb-4">无法找到指定的分析报告</p>
-          <Button onClick={() => window.history.back()}>返回</Button>
-        </Card>
-      </div>
-    );
-  }
-
+  // ✅ 所有hooks都在条件检查之前调用
   const { data: report, isLoading, error } = useQuery<AnalysisReport>({
-    queryKey: ['/api/financial-reports', params.reportId],
+    queryKey: ['/api/financial-reports', params?.reportId],
     queryFn: async () => {
+      if (!params?.reportId) {
+        throw new Error('No report ID provided');
+      }
       const response = await fetch(`/api/financial-reports/${params.reportId}`, {
         credentials: 'include',
       });
@@ -53,6 +45,7 @@ export default function AnalysisReport() {
       }
       return response.json();
     },
+    enabled: !!match && !!params?.reportId, // 只在有效条件下启用查询
     refetchInterval: (query) => {
       // 如果还在处理中，每3秒刷新一次
       return query.state.data?.processingStatus === 'processing' ? 3000 : false;
@@ -163,6 +156,19 @@ export default function AnalysisReport() {
       setIsExportingPDF(false);
     }
   };
+
+  // ✅ 条件渲染 - 现在在所有hooks调用之后
+  if (!match || !params?.reportId) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Card className="p-8 text-center">
+          <h2 className="text-xl font-semibold mb-4">报告不存在</h2>
+          <p className="text-muted-foreground mb-4">无法找到指定的分析报告</p>
+          <Button onClick={() => window.history.back()} data-testid="button-back">返回</Button>
+        </Card>
+      </div>
+    );
+  }
 
   if (!isAuthenticated) {
     return (
