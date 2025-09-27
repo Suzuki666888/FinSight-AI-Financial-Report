@@ -67,7 +67,7 @@ export default function SettingsSection() {
         lastName: user.lastName || '',
         email: user.email || '',
         companyName: user.companyName || '',
-        userType: user.userType || 'individual',
+        userType: (user.userType as 'individual' | 'enterprise') || 'individual',
       });
     }
   }, [user]);
