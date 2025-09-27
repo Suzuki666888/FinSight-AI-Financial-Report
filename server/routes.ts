@@ -11,6 +11,13 @@ import {
   searchSymbols, 
   getMarketOverview 
 } from "./alphaVantage";
+import { 
+  getFinancialNews, 
+  searchStockNews, 
+  getMarketNews, 
+  getCryptoNews, 
+  getEconomicNews 
+} from "./newsApi";
 import Stripe from "stripe";
 import multer from "multer";
 import path from "path";
@@ -445,6 +452,95 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Symbol search error:", error);
       res.status(500).json({ message: error.message || "搜索股票失败" });
+    }
+  });
+
+  // News endpoints
+  app.get('/api/news/financial', isAuthenticated, async (req: any, res) => {
+    try {
+      const { query, category = 'business', page = 1, pageSize = 20 } = req.query;
+      const userId = req.user.claims.sub;
+      
+      await storage.trackUsage(userId, 'news_api_call');
+      
+      const news = await getFinancialNews(
+        query as string,
+        category as 'business' | 'general',
+        'us',
+        parseInt(pageSize as string),
+        parseInt(page as string)
+      );
+      res.json(news);
+    } catch (error: any) {
+      console.error("Financial news error:", error);
+      res.status(500).json({ message: error.message || "获取财经新闻失败" });
+    }
+  });
+
+  app.get('/api/news/stock/:symbol', isAuthenticated, async (req: any, res) => {
+    try {
+      const { symbol } = req.params;
+      const { companyName, days = 7, pageSize = 10 } = req.query;
+      const userId = req.user.claims.sub;
+      
+      await storage.trackUsage(userId, 'news_api_call');
+      
+      const news = await searchStockNews(
+        symbol,
+        companyName as string,
+        parseInt(days as string),
+        parseInt(pageSize as string)
+      );
+      res.json(news);
+    } catch (error: any) {
+      console.error("Stock news error:", error);
+      res.status(500).json({ message: error.message || "获取股票新闻失败" });
+    }
+  });
+
+  app.get('/api/news/market', isAuthenticated, async (req: any, res) => {
+    try {
+      const { topics, pageSize = 15 } = req.query;
+      const userId = req.user.claims.sub;
+      
+      await storage.trackUsage(userId, 'news_api_call');
+      
+      const topicsArray = topics ? (topics as string).split(',') : undefined;
+      const news = await getMarketNews(topicsArray, parseInt(pageSize as string));
+      res.json(news);
+    } catch (error: any) {
+      console.error("Market news error:", error);
+      res.status(500).json({ message: error.message || "获取市场新闻失败" });
+    }
+  });
+
+  app.get('/api/news/crypto', isAuthenticated, async (req: any, res) => {
+    try {
+      const { pageSize = 10 } = req.query;
+      const userId = req.user.claims.sub;
+      
+      await storage.trackUsage(userId, 'news_api_call');
+      
+      const news = await getCryptoNews(parseInt(pageSize as string));
+      res.json(news);
+    } catch (error: any) {
+      console.error("Crypto news error:", error);
+      res.status(500).json({ message: error.message || "获取加密货币新闻失败" });
+    }
+  });
+
+  app.get('/api/news/economy', isAuthenticated, async (req: any, res) => {
+    try {
+      const { pageSize = 10 } = req.query;
+      const userId = req.user.claims.sub;
+      
+      await storage.trackUsage(userId, 'news_api_call');
+      
+      const news = await getEconomicNews(parseInt(pageSize as string));
+      res.json(news);
+    } catch (error: any) {
+      console.error("Economic news error:", error);
+      res.status(500).json({ message: error.message || "获取经济新闻失败" });
     }
   });
 

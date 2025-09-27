@@ -9,11 +9,12 @@ import ReportsSection from "@/components/ReportsSection";
 import ReconciliationSection from "@/components/ReconciliationSection";
 import SubscriptionSection from "@/components/SubscriptionSection";
 import MarketDataSection from "@/components/MarketDataSection";
+import NewsSection from "@/components/NewsSection";
 import SettingsSection from "@/components/SettingsSection";
 import FileUpload from "@/components/FileUpload";
 import { isUnauthorizedError } from "@/lib/authUtils";
 
-type DashboardSection = 'overview' | 'reports' | 'market' | 'upload' | 'reconciliation' | 'subscription' | 'settings';
+type DashboardSection = 'overview' | 'reports' | 'market' | 'news' | 'upload' | 'reconciliation' | 'subscription' | 'settings';
 
 export default function Dashboard() {
   const { user, isLoading, isAuthenticated } = useAuth();
@@ -50,6 +51,7 @@ export default function Dashboard() {
     { id: 'overview', label: '概览', icon: 'fas fa-chart-pie' },
     { id: 'reports', label: '财报分析', icon: 'fas fa-file-alt' },
     { id: 'market', label: '市场数据', icon: 'fas fa-chart-line' },
+    { id: 'news', label: '财经新闻', icon: 'fas fa-newspaper' },
     { id: 'upload', label: '上传文件', icon: 'fas fa-upload' },
     { id: 'reconciliation', label: '自动对账', icon: 'fas fa-balance-scale' },
     { id: 'subscription', label: '订阅管理', icon: 'fas fa-credit-card' },
@@ -60,6 +62,7 @@ export default function Dashboard() {
     overview: '财务概览',
     reports: '财报分析',
     market: '市场数据',
+    news: '财经新闻',
     upload: '文件上传',
     reconciliation: '自动对账',
     subscription: '订阅管理',
@@ -74,6 +77,8 @@ export default function Dashboard() {
         return <ReportsSection />;
       case 'market':
         return <MarketDataSection />;
+      case 'news':
+        return <NewsSection />;
       case 'upload':
         return <FileUpload />;
       case 'reconciliation':
@@ -161,8 +166,9 @@ export default function Dashboard() {
                 {activeSection === 'overview' && "欢迎回来，查看您的财务分析报告"}
                 {activeSection === 'reports' && "查看和管理您的财务报告分析"}
                 {activeSection === 'market' && "实时股票行情、技术指标和市场分析"}
+                {activeSection === 'news' && "实时财经资讯，助您把握市场脉搏"}
                 {activeSection === 'upload' && "上传财务文件进行AI智能分析"}
-                {activeSection === 'reconciliation' && "自动化财务对账和交易匹配"}
+                {activeSection === 'reconciliation' && "自动化财务对账和交易匙配"}
                 {activeSection === 'subscription' && "管理您的订阅计划和账单"}
                 {activeSection === 'settings' && "配置您的账户设置和偏好"}
               </p>
