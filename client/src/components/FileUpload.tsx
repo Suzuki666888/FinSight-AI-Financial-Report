@@ -153,7 +153,7 @@ export default function FileUpload() {
       <Card className="p-8">
         <h2 className="text-2xl font-bold mb-6">上传财务文件</h2>
         <p className="text-muted-foreground mb-8">
-          支持PDF财报、Excel财务表格等格式，AI将自动解析并生成分析报告
+          支持 <span className="text-primary font-medium">PDF财务报告</span>、<span className="text-primary font-medium">Excel财务表格</span> 等格式，AI将自动解析并生成分析报告
         </p>
         
         {/* Upload Area */}
@@ -172,7 +172,9 @@ export default function FileUpload() {
             <i className="fas fa-cloud-upload-alt text-2xl text-primary"></i>
           </div>
           <h3 className="text-lg font-semibold mb-2">拖拽文件到此处或点击上传</h3>
-          <p className="text-muted-foreground mb-4">支持 PDF, Excel (.xlsx, .xls) 格式，最大 50MB</p>
+          <p className="text-muted-foreground mb-4">
+            支持格式：<span className="text-primary font-medium">PDF</span>、<span className="text-primary font-medium">Excel (.xlsx, .xls)</span>、<span className="text-primary font-medium">CSV</span>，最大 50MB
+          </p>
           <Button variant="outline" data-testid="button-select-file">
             选择文件
           </Button>
