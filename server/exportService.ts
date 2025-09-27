@@ -3,7 +3,7 @@
  * 支持PDF、Excel、CSV多格式导出
  */
 
-import jsPDF from 'jspdf';
+import { jsPDF } from 'jspdf';
 import * as XLSX from 'xlsx';
 import { FinancialAnalysisResult } from './openai';
 
