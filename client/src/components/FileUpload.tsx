@@ -108,8 +108,13 @@ export default function FileUpload() {
   };
 
   const handleUpload = () => {
-    if (!uploadedFile) return;
+    if (!uploadedFile) {
+      console.log('❌ handleUpload: No file uploaded');
+      return;
+    }
 
+    console.log('🚀 开始上传文件:', uploadedFile.name, uploadedFile.size, uploadedFile.type);
+    
     const formData = new FormData();
     formData.append('file', uploadedFile);
     formData.append('companyName', companyName);
@@ -117,18 +122,27 @@ export default function FileUpload() {
     formData.append('reportPeriod', reportPeriod);
     formData.append('options', JSON.stringify(options));
 
+    console.log('📤 FormData准备完成');
+    console.log('- companyName:', companyName);
+    console.log('- reportType:', reportType);
+    console.log('- reportPeriod:', reportPeriod);
+
     // Simulate upload progress
+    console.log('📊 开始显示进度条');
     setUploadProgress(0);
     const progressInterval = setInterval(() => {
       setUploadProgress(prev => {
+        const newProgress = prev >= 95 ? prev : prev + Math.random() * 10;
+        console.log('📈 进度更新:', Math.round(newProgress) + '%');
         if (prev >= 95) {
           clearInterval(progressInterval);
           return prev;
         }
-        return prev + Math.random() * 10;
+        return newProgress;
       });
     }, 200);
 
+    console.log('🔄 开始mutation请求');
     uploadMutation.mutate(formData);
   };
 
