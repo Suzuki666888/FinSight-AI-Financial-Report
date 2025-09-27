@@ -1,8 +1,9 @@
 import OpenAI from "openai";
 
-// the newest OpenAI model is "gpt-5" which was released August 7, 2025. do not change this unless explicitly requested by the user
-const openai = new OpenAI({ 
-  apiKey: process.env.OPENAI_API_KEY || process.env.OPENAI_API_KEY_ENV_VAR || "default_key"
+// Using DeepSeek API which is OpenAI-compatible
+const deepseek = new OpenAI({ 
+  apiKey: process.env.DEEPSEEK_API_KEY,
+  baseURL: "https://api.deepseek.com/v1"
 });
 
 export interface FinancialAnalysisResult {
@@ -45,8 +46,8 @@ ${reportText}
 }
 `;
 
-    const response = await openai.chat.completions.create({
-      model: "gpt-5",
+    const response = await deepseek.chat.completions.create({
+      model: "deepseek-chat",
       messages: [
         {
           role: "system",
@@ -77,7 +78,7 @@ ${reportText}
       recommendations: Array.isArray(result.recommendations) ? result.recommendations : [],
     };
   } catch (error) {
-    console.error("OpenAI analysis error:", error);
+    console.error("DeepSeek analysis error:", error);
     throw new Error("财务分析失败，请稍后重试");
   }
 }
@@ -93,8 +94,8 @@ ${previousMetrics ? `上期指标：${JSON.stringify(previousMetrics)}` : ''}
 请用中文生成简洁的风险预警消息，如果有显著风险请说明具体原因。
 `;
 
-    const response = await openai.chat.completions.create({
-      model: "gpt-5",
+    const response = await deepseek.chat.completions.create({
+      model: "deepseek-chat",
       messages: [
         {
           role: "system",
@@ -127,8 +128,8 @@ export async function summarizeReconciliationResults(records: any[]): Promise<st
 3. 建议的处理措施
 `;
 
-    const response = await openai.chat.completions.create({
-      model: "gpt-5",
+    const response = await deepseek.chat.completions.create({
+      model: "deepseek-chat",
       messages: [
         {
           role: "system",
