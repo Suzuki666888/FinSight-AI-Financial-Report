@@ -25,10 +25,11 @@ export const sessions = pgTable(
   (table) => [index("IDX_session_expire").on(table.expire)],
 );
 
-// User storage table for Replit Auth
+// User storage table for custom email/password authentication
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  email: varchar("email").unique(),
+  email: varchar("email").unique().notNull(),
+  password: varchar("password").notNull(), // hashed password
   firstName: varchar("first_name"),
   lastName: varchar("last_name"),
   profileImageUrl: varchar("profile_image_url"),
@@ -39,6 +40,10 @@ export const users = pgTable("users", {
   subscriptionPlan: varchar("subscription_plan").default("basic"), // basic, professional, enterprise
   subscriptionStatus: varchar("subscription_status").default("inactive"), // active, inactive, cancelled
   apiKey: varchar("api_key"),
+  passwordResetToken: varchar("password_reset_token"), // for password reset functionality
+  passwordResetExpires: timestamp("password_reset_expires"), // expiration for reset token
+  isVerified: boolean("is_verified").default(false), // email verification status
+  verificationToken: varchar("verification_token"), // for email verification
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -123,6 +128,34 @@ export const userPreferences = pgTable("user_preferences", {
 
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
+
+// Create user registration schema with validation
+export const userRegistrationSchema = createInsertSchema(users).pick({
+  email: true,
+  password: true,
+  firstName: true,
+  lastName: true,
+  userType: true,
+  companyName: true,
+}).extend({
+  password: z.string()
+    .min(8, "密码至少需要8个字符")
+    .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/, "密码必须包含大小写字母和数字"),
+  confirmPassword: z.string(),
+  email: z.string().email("请输入有效的邮箱地址"),
+}).refine((data) => data.password === data.confirmPassword, {
+  message: "两次输入的密码不一致",
+  path: ["confirmPassword"],
+});
+
+// Create user login schema
+export const userLoginSchema = z.object({
+  email: z.string().email("请输入有效的邮箱地址"),
+  password: z.string().min(1, "请输入密码"),
+});
+
+export type UserRegistrationInput = z.infer<typeof userRegistrationSchema>;
+export type UserLoginInput = z.infer<typeof userLoginSchema>;
 
 export const insertFinancialReportSchema = createInsertSchema(financialReports).omit({
   id: true,
