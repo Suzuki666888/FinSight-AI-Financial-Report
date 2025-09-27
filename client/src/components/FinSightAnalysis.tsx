@@ -12,7 +12,8 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
-import { FileText, Upload, Download, TrendingUp, AlertTriangle, Target, BarChart3, DollarSign, Activity } from "lucide-react";
+import { FileText, Upload, Download, TrendingUp, AlertTriangle, Target, BarChart3, DollarSign, Activity, MoreVertical } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 // Helper functions for styling
 const getRatingColor = (rating: string) => {
@@ -232,20 +233,20 @@ export default function FinSightAnalysis() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-foreground">FinSight AI 财报分析</h1>
-          <p className="text-muted-foreground mt-2">
+          <h1 className="text-2xl md:text-3xl font-bold text-foreground">FinSight AI 财报分析</h1>
+          <p className="text-muted-foreground mt-2 text-sm md:text-base">
             上传PDF财务报告，获得专业AI驱动的深度分析
           </p>
         </div>
-        <div className="flex items-center space-x-2">
-          <Badge variant="outline" className="text-sm">
-            <Activity className="w-4 h-4 mr-1" />
+        <div className="flex flex-wrap gap-2 justify-start sm:justify-end">
+          <Badge variant="outline" className="text-xs sm:text-sm">
+            <Activity className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
             AI分析引擎
           </Badge>
-          <Badge variant="outline" className="text-sm">
-            <BarChart3 className="w-4 h-4 mr-1" />
+          <Badge variant="outline" className="text-xs sm:text-sm">
+            <BarChart3 className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
             20+核心指标
           </Badge>
         </div>
@@ -274,7 +275,7 @@ export default function FinSightAnalysis() {
             </div>
           ) : (
             <div
-              className={`border-2 border-dashed rounded-lg p-8 text-center transition-colors ${
+              className={`border-2 border-dashed rounded-lg p-4 md:p-8 text-center transition-colors ${
                 uploadState.isDragging 
                   ? 'border-primary bg-primary/5' 
                   : 'border-border hover:border-primary/50'
@@ -284,9 +285,9 @@ export default function FinSightAnalysis() {
               onDrop={handleDrop}
               data-testid="upload-drop-zone"
             >
-              <FileText className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
-              <h3 className="text-lg font-semibold mb-2">拖拽PDF文件到此处</h3>
-              <p className="text-muted-foreground mb-4">
+              <FileText className="w-10 h-10 md:w-12 md:h-12 mx-auto mb-4 text-muted-foreground" />
+              <h3 className="text-base md:text-lg font-semibold mb-2">拖拽PDF文件到此处</h3>
+              <p className="text-muted-foreground mb-4 text-sm md:text-base">
                 或点击选择文件，支持年报、季报等PDF格式财务报告
               </p>
               <input
@@ -297,7 +298,7 @@ export default function FinSightAnalysis() {
                 id="file-upload"
                 data-testid="input-file-upload"
               />
-              <Button asChild data-testid="button-select-file">
+              <Button asChild data-testid="button-select-file" className="min-h-[44px] px-6">
                 <label htmlFor="file-upload" className="cursor-pointer">
                   选择文件
                 </label>
@@ -325,7 +326,7 @@ export default function FinSightAnalysis() {
             </CardContent>
           </Card>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 md:gap-6">
             {reports.map((report) => (
               <ReportCard
                 key={report.id}
@@ -403,7 +404,7 @@ function ReportCard({ report, onExport, isExporting }: ReportCardProps) {
         {report.processingStatus === 'completed' && (
           <>
             {/* Key Metrics Overview */}
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
               <div className="text-center p-3 bg-muted rounded-lg">
                 <div className={`inline-block w-8 h-8 rounded-full ${getRatingColor(report.overallRating)} text-white text-sm font-bold flex items-center justify-center mb-2`}>
                   {report.overallRating}
@@ -433,36 +434,42 @@ function ReportCard({ report, onExport, isExporting }: ReportCardProps) {
                 size="sm"
                 onClick={() => setShowDetails(!showDetails)}
                 data-testid={`button-toggle-details-${report.id}`}
+                className="min-h-[44px] sm:min-h-auto"
               >
                 {showDetails ? '收起详情' : '查看详情'}
               </Button>
-              <Button 
-                variant="outline" 
-                size="sm"
-                onClick={() => onExport('pdf', 'full')}
-                disabled={isExporting}
-                data-testid={`button-export-pdf-${report.id}`}
-              >
-                <Download className="w-4 h-4 mr-1" />
-                导出PDF
-              </Button>
-              <Button 
-                variant="outline" 
-                size="sm"
-                onClick={() => onExport('excel', 'full')}
-                disabled={isExporting}
-                data-testid={`button-export-excel-${report.id}`}
-              >
-                <Download className="w-4 h-4 mr-1" />
-                导出Excel
-              </Button>
+              <div className="hidden sm:flex gap-2">
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => onExport('pdf', 'full')}
+                  disabled={isExporting}
+                  data-testid={`button-export-pdf-${report.id}`}
+                >
+                  <Download className="w-4 h-4 mr-1" />
+                  导出PDF
+                </Button>
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => onExport('excel', 'full')}
+                  disabled={isExporting}
+                  data-testid={`button-export-excel-${report.id}`}
+                >
+                  <Download className="w-4 h-4 mr-1" />
+                  导出Excel
+                </Button>
+              </div>
+              <div className="sm:hidden">
+                <MobileExportMenu report={report} onExport={onExport} isExporting={isExporting} />
+              </div>
             </div>
 
             {/* Detailed Analysis */}
             {showDetails && (
               <div className="mt-6">
                 <Tabs defaultValue="summary" className="w-full">
-                  <TabsList className="grid w-full grid-cols-4">
+                  <TabsList className="grid w-full grid-cols-2 md:grid-cols-4">
                     <TabsTrigger value="summary">摘要</TabsTrigger>
                     <TabsTrigger value="metrics">指标</TabsTrigger>
                     <TabsTrigger value="risk">风险</TabsTrigger>
@@ -479,11 +486,11 @@ function ReportCard({ report, onExport, isExporting }: ReportCardProps) {
                   </TabsContent>
                   
                   <TabsContent value="metrics" className="space-y-4">
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
                       {report.keyMetrics && Object.entries(report.keyMetrics).map(([key, value]) => (
                         <div key={key} className="text-center p-3 bg-muted rounded-lg">
-                          <div className="text-lg font-bold">
-                            {typeof value === 'number' ? value.toFixed(2) : value}
+                          <div className="text-sm md:text-lg font-bold">
+                            {typeof value === 'number' ? value.toFixed(2) : String(value)}
                           </div>
                           <p className="text-xs text-muted-foreground capitalize">{key}</p>
                         </div>
@@ -551,5 +558,48 @@ function ReportCard({ report, onExport, isExporting }: ReportCardProps) {
         )}
       </CardContent>
     </Card>
+  );
+}
+
+// Mobile Export Menu Component
+interface MobileExportMenuProps {
+  report: AnalysisReport;
+  onExport: (format: string, reportType: string) => void;
+  isExporting: boolean;
+}
+
+function MobileExportMenu({ report, onExport, isExporting }: MobileExportMenuProps) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button 
+          variant="outline" 
+          size="sm" 
+          className="min-h-[44px]"
+          data-testid={`button-mobile-export-${report.id}`}
+        >
+          <MoreVertical className="w-4 h-4" />
+          操作
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem 
+          onClick={() => onExport('pdf', 'full')}
+          disabled={isExporting}
+          data-testid={`menu-export-pdf-${report.id}`}
+        >
+          <Download className="w-4 h-4 mr-2" />
+          导出PDF
+        </DropdownMenuItem>
+        <DropdownMenuItem 
+          onClick={() => onExport('excel', 'full')}
+          disabled={isExporting}
+          data-testid={`menu-export-excel-${report.id}`}
+        >
+          <Download className="w-4 h-4 mr-2" />
+          导出Excel
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
