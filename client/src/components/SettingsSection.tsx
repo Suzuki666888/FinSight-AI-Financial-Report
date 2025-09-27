@@ -52,7 +52,11 @@ export default function SettingsSection() {
     queryKey: ["/api/user/preferences"],
   });
 
-  const { data: usageStats } = useQuery({
+  const { data: usageStats } = useQuery<{
+    monthlyUsage: number;
+    monthlyLimit: number;
+    usageByType: Record<string, number>;
+  }>({
     queryKey: ["/api/usage/stats"],
   });
 
@@ -408,7 +412,7 @@ export default function SettingsSection() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
               <div className="p-4 bg-accent/30 rounded-lg">
                 <div className="text-lg font-semibold" data-testid="text-monthly-api-usage">
-                  {usageStats?.reduce((acc: number, stat: any) => acc + (stat.usageCount || 0), 0) || 0}
+                  {usageStats?.monthlyUsage || 0}
                 </div>
                 <div className="text-sm text-muted-foreground">本月调用次数</div>
               </div>
