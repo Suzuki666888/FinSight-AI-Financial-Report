@@ -25,6 +25,7 @@ function Router() {
       {!isAuthenticated ? (
         <>
           <Route path="/" component={Landing} />
+          <Route path="/login" component={Landing} />
           <Route path="/subscribe" component={Subscribe} />
         </>
       ) : (

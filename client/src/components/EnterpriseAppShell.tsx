@@ -432,7 +432,7 @@ export default function EnterpriseAppShell({ children, activeSection, onSectionC
       <div className="ml-72">
         <TopBar activeSection={activeSection} onSectionChange={onSectionChange} />
         
-        <main className="container-enterprise py-8">
+        <main className="max-w-7xl mx-auto px-6 py-8">
           <PageHeader activeSection={activeSection} />
           <div className="animate-fade-in">
             {children}
