@@ -602,8 +602,9 @@ async function processFinancialReportAsync(reportId: string, filePath: string, m
         if (pdfError.message?.includes('Invalid PDF') || 
             pdfError.message?.includes('bad XRef') ||
             pdfError.message?.includes('PDF header not found') ||
+            pdfError.message?.includes('XRef') ||
             pdfError.name === 'FormatError') {
-          throw new Error("PDF文件格式错误或已损坏，请确认文件完整性后重新上传。");
+          throw new Error("PDF文件格式错误或已损坏。请尝试重新保存PDF文件或使用其他PDF阅读器导出后重新上传。");
         } else if (pdfError.message?.includes('图片格式') || pdfError.message?.includes('扫描版')) {
           throw pdfError; // Re-throw our custom message
         } else {
