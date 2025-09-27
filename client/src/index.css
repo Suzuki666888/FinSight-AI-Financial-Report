@@ -1,91 +1,105 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/500.css";
+@import "@fontsource/inter/600.css";
+@import "@fontsource/inter/700.css";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  --background: hsl(0 0% 3.53%);
-  --foreground: hsl(0 0% 92.16%);
-  --card: hsl(300 4.35% 6.67%);
-  --card-foreground: hsl(0, 0%, 100%);
-  --popover: hsl(45, 25%, 97%);
-  --popover-foreground: hsl(0, 0%, 100%);
-  --primary: hsl(0 0% 96.08%);
-  --primary-foreground: hsl(0 0% 5.1%);
-  --secondary: hsl(0 0% 92.16%);
-  --secondary-foreground: hsl(0 0% 5.1%);
-  --muted: hsl(0 0% 25.1%);
-  --muted-foreground: hsl(0 0% 67.06%);
-  --accent: hsl(0, 0%, 92.16%);
-  --accent-foreground: hsl(0, 0%, 0%);
-  --destructive: hsl(356.3033, 90.5579%, 54.3137%);
-  --destructive-foreground: hsl(0 0% 100%);
-  --border: hsl(0 0% 16.86%);
-  --input: hsl(0 0% 16.86%);
-  --ring: hsl(221.74, 13.14%, 34.31%);
-  --chart-1: hsl(203.8863, 88.2845%, 53.1373%);
-  --chart-2: hsl(159.7826, 100%, 36.0784%);
-  --chart-3: hsl(42.0290, 92.8251%, 56.2745%);
-  --chart-4: hsl(147.1429, 78.5047%, 41.9608%);
-  --chart-5: hsl(341.4894, 75.2000%, 50.9804%);
-  --sidebar: hsl(45, 25%, 97%);
-  --sidebar-foreground: hsl(20, 14%, 17%);
-  --sidebar-primary: hsl(9, 75%, 61%);
-  --sidebar-primary-foreground: hsl(0, 0%, 100%);
-  --sidebar-accent: hsl(25, 45%, 80%);
-  --sidebar-accent-foreground: hsl(20, 14%, 17%);
-  --sidebar-border: hsl(45, 15%, 80%);
-  --sidebar-ring: hsl(9, 75%, 61%);
-  --font-sans: 'Inter', sans-serif;
-  --font-serif: 'Inter', sans-serif;
-  --font-mono: Menlo, monospace;
-  --radius: 0.4rem;
-  --shadow: 0px 2px 0px 0px hsl(9, 75%, 61% / 0.00), 0px 1px 2px -1px hsl(9, 75%, 61% / 0.00);
-  --shadow-2xs: 0px 2px 0px 0px hsl(9, 75%, 61% / 0.00);
-  --shadow-xs: 0px 2px 0px 0px hsl(9, 75%, 61% / 0.00);
-  --shadow-sm: 0px 2px 0px 0px hsl(9, 75%, 61% / 0.00), 0px 1px 2px -1px hsl(9, 75%, 61% / 0.00);
-  --shadow-md: 0px 2px 0px 0px hsl(9, 75%, 61% / 0.00), 0px 2px 4px -1px hsl(9, 75%, 61% / 0.00);
-  --shadow-lg: 0px 2px 0px 0px hsl(9, 75%, 61% / 0.00), 0px 4px 6px -1px hsl(9, 75%, 61% / 0.00);
-  --shadow-xl: 0px 2px 0px 0px hsl(9, 75%, 61% / 0.00), 0px 8px 10px -1px hsl(9, 75%, 61% / 0.00);
-  --shadow-2xl: 0px 2px 0px 0px hsl(9, 75%, 61% / 0.00);
-  --tracking-normal: 0em;
-  --spacing: 0.25rem;
+  /* Enterprise Financial Platform Design System */
+  
+  /* Core Colors - Professional Financial Theme */
+  --background: hsl(222, 47%, 10%);
+  --foreground: hsl(210, 40%, 98%);
+  --card: hsl(222, 47%, 12%);
+  --card-foreground: hsl(210, 40%, 98%);
+  --popover: hsl(222, 47%, 11%);
+  --popover-foreground: hsl(210, 40%, 98%);
+  
+  /* Primary - Royal Blue (Professional Trust) */
+  --primary: hsl(221, 83%, 53%);
+  --primary-foreground: hsl(210, 40%, 98%);
+  
+  /* Secondary - Sophisticated Gray */
+  --secondary: hsl(217, 19%, 27%);
+  --secondary-foreground: hsl(210, 40%, 95%);
+  
+  /* Muted - Professional Neutral */
+  --muted: hsl(220, 9%, 46%);
+  --muted-foreground: hsl(220, 14%, 71%);
+  
+  /* Accent - Success Green */
+  --accent: hsl(160, 84%, 39%);
+  --accent-foreground: hsl(210, 40%, 98%);
+  
+  /* Warning - Amber */
+  --warning: hsl(38, 92%, 50%);
+  --warning-foreground: hsl(210, 40%, 98%);
+  
+  /* Destructive - Professional Red */
+  --destructive: hsl(0, 84%, 60%);
+  --destructive-foreground: hsl(210, 40%, 98%);
+  
+  /* Border & Input */
+  --border: hsl(222, 30%, 20%);
+  --input: hsl(222, 30%, 18%);
+  --ring: hsl(221, 83%, 53%);
+  
+  /* Sidebar - Deep Professional */
+  --sidebar: hsl(225, 25%, 8%);
+  --sidebar-foreground: hsl(210, 40%, 95%);
+  --sidebar-primary: hsl(221, 83%, 53%);
+  --sidebar-primary-foreground: hsl(210, 40%, 98%);
+  --sidebar-accent: hsl(222, 45%, 16%);
+  --sidebar-accent-foreground: hsl(210, 40%, 95%);
+  --sidebar-border: hsl(222, 30%, 15%);
+  --sidebar-ring: hsl(221, 83%, 53%);
+  
+  /* Financial Chart Colors */
+  --chart-1: hsl(199, 89%, 48%); /* Blue - Primary Data */
+  --chart-2: hsl(151, 71%, 45%); /* Green - Positive/Gains */
+  --chart-3: hsl(29, 92%, 58%);  /* Orange - Warning/Neutral */
+  --chart-4: hsl(340, 82%, 62%); /* Pink - Secondary Data */
+  --chart-5: hsl(271, 81%, 56%); /* Purple - Tertiary Data */
+  
+  /* Typography Scale */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+  --font-mono: 'IBM Plex Mono', 'Menlo', 'Monaco', 'Courier New', monospace;
+  
+  /* Spacing Scale - 4px base unit */
+  --spacing-xs: 0.25rem;   /* 4px */
+  --spacing-sm: 0.5rem;    /* 8px */
+  --spacing-md: 0.75rem;   /* 12px */
+  --spacing-lg: 1rem;      /* 16px */
+  --spacing-xl: 1.5rem;    /* 24px */
+  --spacing-2xl: 2rem;     /* 32px */
+  --spacing-3xl: 3rem;     /* 48px */
+  
+  /* Border Radius */
+  --radius: 0.375rem;      /* 6px - Subtle rounded corners */
+  --radius-lg: 0.5rem;     /* 8px - Cards and containers */
+  --radius-xl: 0.75rem;    /* 12px - Major components */
+  
+  /* Shadows - Layered depth system */
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+  
+  /* Animation Timing */
+  --duration-fast: 150ms;
+  --duration-normal: 200ms;
+  --duration-slow: 300ms;
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .dark {
-  --background: hsl(20, 14%, 4%);
-  --foreground: hsl(45, 25%, 91%);
-  --card: hsl(20, 14%, 8%);
-  --card-foreground: hsl(45, 25%, 85%);
-  --popover: hsl(20, 14%, 4%);
-  --popover-foreground: hsl(45, 25%, 91%);
-  --primary: hsl(9, 75%, 61%);
-  --primary-foreground: hsl(0, 0%, 100%);
-  --secondary: hsl(30, 15%, 52%);
-  --secondary-foreground: hsl(0, 0%, 100%);
-  --muted: hsl(20, 14%, 15%);
-  --muted-foreground: hsl(45, 15%, 46%);
-  --accent: hsl(25, 45%, 20%);
-  --accent-foreground: hsl(45, 25%, 85%);
-  --destructive: hsl(356.3033, 90.5579%, 54.3137%);
-  --destructive-foreground: hsl(0, 0%, 100%);
-  --border: hsl(20, 14%, 15%);
-  --input: hsl(20, 14%, 18%);
-  --ring: hsl(9, 75%, 61%);
-  --chart-1: hsl(203.8863, 88.2845%, 53.1373%);
-  --chart-2: hsl(159.7826, 100%, 36.0784%);
-  --chart-3: hsl(42.0290, 92.8251%, 56.2745%);
-  --chart-4: hsl(147.1429, 78.5047%, 41.9608%);
-  --chart-5: hsl(341.4894, 75.2000%, 50.9804%);
-  --sidebar: hsl(20, 14%, 8%);
-  --sidebar-foreground: hsl(45, 25%, 85%);
-  --sidebar-primary: hsl(9, 75%, 61%);
-  --sidebar-primary-foreground: hsl(0, 0%, 100%);
-  --sidebar-accent: hsl(25, 45%, 20%);
-  --sidebar-accent-foreground: hsl(45, 25%, 85%);
-  --sidebar-border: hsl(20, 14%, 15%);
-  --sidebar-ring: hsl(9, 75%, 61%);
+  /* Dark theme inherits all root variables - already optimized for dark mode */
 }
 
 @layer base {
@@ -93,16 +107,258 @@
     @apply border-border;
   }
 
-  body {
-    @apply font-sans antialiased bg-background text-foreground;
-  }
-
   html {
     color-scheme: dark;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply font-sans antialiased bg-background text-foreground;
+    font-feature-settings: "rlig" 1, "calt" 1;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Professional Typography Scale */
+  h1 {
+    @apply text-3xl font-bold leading-tight tracking-tight;
+    font-size: 1.875rem; /* 30px */
+    line-height: 2.25rem; /* 36px */
+  }
+
+  h2 {
+    @apply text-2xl font-semibold leading-tight tracking-tight;
+    font-size: 1.5rem; /* 24px */
+    line-height: 2rem; /* 32px */
+  }
+
+  h3 {
+    @apply text-xl font-semibold leading-tight tracking-tight;
+    font-size: 1.25rem; /* 20px */
+    line-height: 1.75rem; /* 28px */
+  }
+
+  h4 {
+    @apply text-lg font-medium leading-tight;
+    font-size: 1.125rem; /* 18px */
+    line-height: 1.5rem; /* 24px */
+  }
+
+  /* Tabular Numbers for Financial Data */
+  .tabular-nums {
+    font-feature-settings: "tnum";
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Monospace for Code/IDs */
+  .font-mono {
+    font-family: var(--font-mono);
   }
 }
 
-/* Custom font awesome icons support */
+@layer components {
+  /* Enterprise Button Styles */
+  .btn-enterprise {
+    @apply inline-flex items-center justify-center rounded-md text-sm font-medium;
+    @apply ring-offset-background transition-colors;
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2;
+    @apply disabled:pointer-events-none disabled:opacity-50;
+    transition: all var(--duration-normal) var(--ease-out);
+  }
+
+  .btn-primary {
+    @apply bg-primary text-primary-foreground;
+    @apply hover:bg-primary/90 hover:shadow-md;
+    @apply active:scale-[0.98];
+  }
+
+  /* Professional Card Components */
+  .card-enterprise {
+    @apply rounded-lg border bg-card text-card-foreground shadow-sm;
+    @apply transition-all duration-200 ease-out;
+    @apply hover:shadow-md hover:border-primary/20;
+  }
+
+  .card-interactive {
+    @apply card-enterprise cursor-pointer;
+    @apply hover:scale-[1.01] hover:shadow-lg;
+    @apply active:scale-[0.99];
+  }
+
+  /* KPI Metric Components */
+  .metric-card {
+    @apply card-enterprise p-6 space-y-2;
+    background: linear-gradient(135deg, hsl(var(--card)), hsl(var(--card)/0.8));
+  }
+
+  .metric-value {
+    @apply text-2xl font-bold tabular-nums;
+    @apply bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent;
+  }
+
+  .metric-change {
+    @apply text-sm font-medium tabular-nums;
+  }
+
+  .metric-change.positive {
+    @apply text-accent;
+  }
+
+  .metric-change.negative {
+    @apply text-destructive;
+  }
+
+  /* Professional Data Tables */
+  .table-enterprise {
+    @apply w-full caption-bottom text-sm;
+  }
+
+  .table-enterprise thead tr {
+    @apply border-b transition-colors hover:bg-muted/50;
+  }
+
+  .table-enterprise th {
+    @apply h-12 px-4 text-left align-middle font-medium text-muted-foreground;
+    @apply [&:has([role=checkbox])]:pr-0;
+  }
+
+  .table-enterprise td {
+    @apply p-4 align-middle tabular-nums;
+    @apply [&:has([role=checkbox])]:pr-0;
+  }
+
+  /* Loading States */
+  .skeleton {
+    @apply animate-pulse rounded-md bg-muted;
+  }
+
+  .shimmer {
+    @apply relative overflow-hidden;
+  }
+
+  .shimmer::after {
+    @apply absolute inset-0 -translate-x-full;
+    @apply bg-gradient-to-r from-transparent via-white/20 to-transparent;
+    @apply animate-shimmer;
+    content: '';
+  }
+
+  /* Status Indicators */
+  .status-indicator {
+    @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium;
+  }
+
+  .status-success {
+    @apply bg-accent/10 text-accent border border-accent/20;
+  }
+
+  .status-warning {
+    @apply bg-warning/10 text-warning border border-warning/20;
+  }
+
+  .status-error {
+    @apply bg-destructive/10 text-destructive border border-destructive/20;
+  }
+
+  /* Market Data Styles */
+  .price-positive {
+    @apply text-accent font-medium;
+  }
+
+  .price-negative {
+    @apply text-destructive font-medium;
+  }
+
+  .price-neutral {
+    @apply text-muted-foreground;
+  }
+}
+
+@layer utilities {
+  /* Animation Utilities */
+  .animate-shimmer {
+    animation: shimmer 2s infinite;
+  }
+
+  .animate-fade-in {
+    animation: fadeIn var(--duration-normal) var(--ease-out);
+  }
+
+  .animate-slide-up {
+    animation: slideUp var(--duration-normal) var(--ease-out);
+  }
+
+  /* Typography Utilities */
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  /* Layout Utilities */
+  .container-enterprise {
+    @apply container mx-auto px-6 lg:px-8;
+    max-width: 1440px;
+  }
+
+  /* Focus Management */
+  .focus-ring {
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2;
+  }
+}
+
+/* Custom Animations */
+@keyframes shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Custom Scrollbars - Professional */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: hsl(var(--muted)/0.1);
+}
+
+::-webkit-scrollbar-thumb {
+  background: hsl(var(--muted));
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--muted-foreground));
+}
+
+/* Font Awesome Icons */
 .fas {
   font-family: "Font Awesome 6 Free";
   font-weight: 900;
@@ -113,81 +369,52 @@
   font-weight: 400;
 }
 
-/* Ensure proper contrast for buttons and interactive elements */
-.btn-primary {
-  background-color: var(--primary);
-  color: var(--primary-foreground);
-}
-
-.btn-primary:hover {
-  background-color: hsl(9, 75%, 55%);
-}
-
-/* Custom scrollbar for dark theme */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-::-webkit-scrollbar-track {
-  background: var(--muted);
-}
-
-::-webkit-scrollbar-thumb {
-  background: var(--muted-foreground);
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: var(--accent-foreground);
-}
-
-/* Loading spinner */
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.animate-spin {
-  animation: spin 1s linear infinite;
-}
-
-/* Ensure proper spacing and typography */
-h1, h2, h3, h4, h5, h6 {
-  font-weight: 600;
-  line-height: 1.2;
-}
-
-/* Focus styles for accessibility */
+/* Professional Focus States */
 button:focus-visible,
 input:focus-visible,
 select:focus-visible,
-textarea:focus-visible {
-  outline: 2px solid var(--ring);
+textarea:focus-visible,
+[role="button"]:focus-visible {
+  outline: 2px solid hsl(var(--ring));
   outline-offset: 2px;
+  transition: outline var(--duration-fast) var(--ease-out);
 }
 
-/* Ensure proper color contrast for text */
-.text-primary {
-  color: var(--primary);
+/* High Contrast Text for Accessibility */
+.text-high-contrast {
+  color: hsl(var(--foreground));
+  font-weight: 500;
 }
 
-.text-destructive {
-  color: var(--destructive);
+/* Print Styles */
+@media print {
+  * {
+    background: transparent !important;
+    color: black !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
 }
 
-.text-muted-foreground {
-  color: var(--muted-foreground);
-}
-
-/* Card hover effects */
-.card-hover:hover {
-  border-color: hsl(var(--primary) / 0.5);
-  transition: border-color 0.2s ease-in-out;
-}
-
-/* Toast notifications positioning */
+/* Toast Notifications */
 [data-sonner-toaster] {
   z-index: 999999;
+}
+
+/* Selection Styling */
+::selection {
+  background: hsl(var(--primary)/0.2);
+  color: hsl(var(--foreground));
+}
+
+/* Reduced Motion Support */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
