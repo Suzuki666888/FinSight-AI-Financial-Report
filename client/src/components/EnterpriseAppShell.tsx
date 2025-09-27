@@ -115,7 +115,17 @@ const Sidebar = ({ activeSection, onSectionChange }: {
   const { user } = useAuth();
 
   const handleLogout = () => {
-    window.location.href = "/api/logout";
+    // Use fetch for logout to handle response properly
+    fetch("/api/auth/logout", {
+      method: "POST",
+      credentials: "include",
+    }).then(() => {
+      // Invalidate auth cache and redirect
+      window.location.href = "/login";
+    }).catch(() => {
+      // Fallback to redirect even if logout fails
+      window.location.href = "/login";  
+    });
   };
 
   return (

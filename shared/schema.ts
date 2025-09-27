@@ -130,19 +130,16 @@ export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
 
 // Create user registration schema with validation
-export const userRegistrationSchema = createInsertSchema(users).pick({
-  email: true,
-  password: true,
-  firstName: true,
-  lastName: true,
-  userType: true,
-  companyName: true,
-}).extend({
+export const userRegistrationSchema = z.object({
+  email: z.string().email("请输入有效的邮箱地址"),
+  firstName: z.string().optional(),
+  lastName: z.string().optional(),
+  userType: z.enum(["individual", "enterprise"]).default("individual"),
+  companyName: z.string().optional(),
   password: z.string()
     .min(8, "密码至少需要8个字符")
     .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/, "密码必须包含大小写字母和数字"),
   confirmPassword: z.string(),
-  email: z.string().email("请输入有效的邮箱地址"),
 }).refine((data) => data.password === data.confirmPassword, {
   message: "两次输入的密码不一致",
   path: ["confirmPassword"],
