@@ -19,7 +19,7 @@ import {
 } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
 
-type Section = 'overview' | 'reports' | 'market' | 'news' | 'upload' | 'reconciliation' | 'subscription' | 'settings';
+type Section = 'overview' | 'finsight' | 'reports' | 'market' | 'news' | 'upload' | 'reconciliation' | 'subscription' | 'settings';
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -34,6 +34,14 @@ const navigationItems = [
     icon: 'fas fa-chart-pie',
     description: '财务概览和关键指标',
     shortcut: '⌘+1'
+  },
+  { 
+    id: 'finsight', 
+    label: 'FinSight AI', 
+    icon: 'fas fa-brain',
+    description: 'PDF财报AI深度分析',
+    shortcut: '⌘+F',
+    badge: 'NEW'
   },
   { 
     id: 'reports', 
@@ -88,6 +96,7 @@ const navigationItems = [
 
 const sectionTitles = {
   overview: '财务控制台',
+  finsight: 'FinSight AI 财报分析',
   reports: '财报智能分析',
   market: '市场数据中心',
   news: '全球财经资讯',
@@ -99,6 +108,7 @@ const sectionTitles = {
 
 const sectionDescriptions = {
   overview: '全面掌控您的财务状况，智能洞察驱动决策',
+  finsight: '上传PDF财报，获得8000+字专业AI分析报告',
   reports: '深度解读财务报表，AI助力投资分析',
   market: '实时市场数据，专业技术分析工具',
   news: '全球财经资讯，第一时间掌握市场动态',
@@ -140,7 +150,7 @@ const Sidebar = ({ activeSection, onSectionChange }: {
         </div>
         <div>
           <span className="text-2xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
-            FinAI
+            FinSight AI
           </span>
           <div className="text-xs text-sidebar-foreground/60 font-medium">
             Enterprise Platform
@@ -177,7 +187,14 @@ const Sidebar = ({ activeSection, onSectionChange }: {
               <i className={`${item.icon} text-sm`}></i>
             </div>
             <div className="flex-1 min-w-0">
-              <div className="font-medium text-sm">{item.label}</div>
+              <div className="font-medium text-sm flex items-center gap-2">
+                {item.label}
+                {(item as any).badge && (
+                  <Badge variant="secondary" className="text-xs px-2 py-0.5">
+                    {(item as any).badge}
+                  </Badge>
+                )}
+              </div>
               <div className="text-xs text-sidebar-foreground/60 truncate">
                 {item.description}
               </div>
@@ -215,7 +232,14 @@ const Sidebar = ({ activeSection, onSectionChange }: {
               <i className={`${item.icon} text-sm`}></i>
             </div>
             <div className="flex-1 min-w-0">
-              <div className="font-medium text-sm">{item.label}</div>
+              <div className="font-medium text-sm flex items-center gap-2">
+                {item.label}
+                {(item as any).badge && (
+                  <Badge variant="secondary" className="text-xs px-2 py-0.5">
+                    {(item as any).badge}
+                  </Badge>
+                )}
+              </div>
               <div className="text-xs text-sidebar-foreground/60 truncate">
                 {item.description}
               </div>

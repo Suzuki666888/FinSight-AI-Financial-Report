@@ -169,6 +169,42 @@ export class DatabaseStorage implements IStorage {
       .where(eq(financialReports.id, id));
   }
 
+  // Enhanced FinSight AI methods
+  async updateFinancialReportWithAnalysis(
+    id: string,
+    data: {
+      processingStatus: string;
+      aiSummary?: string;
+      keyMetrics?: any;
+      riskScore?: number;
+      structuredData?: any;
+      financialIndicators?: any;
+      comprehensiveReport?: any;
+      extractionMethod?: string;
+      dataConfidence?: number;
+      fiscalYear?: string;
+      currency?: string;
+    }
+  ): Promise<void> {
+    await db
+      .update(financialReports)
+      .set({
+        processingStatus: data.processingStatus,
+        aiSummary: data.aiSummary,
+        keyMetrics: data.keyMetrics,
+        riskScore: data.riskScore?.toString(),
+        structuredData: data.structuredData,
+        financialIndicators: data.financialIndicators,
+        comprehensiveReport: data.comprehensiveReport,
+        extractionMethod: data.extractionMethod,
+        dataConfidence: data.dataConfidence?.toString(),
+        fiscalYear: data.fiscalYear,
+        currency: data.currency,
+        updatedAt: new Date(),
+      })
+      .where(eq(financialReports.id, id));
+  }
+
   // Reconciliation
   async createReconciliationRecord(record: InsertReconciliationRecord): Promise<ReconciliationRecord> {
     const [newRecord] = await db.insert(reconciliationRecords).values(record).returning();

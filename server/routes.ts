@@ -3,6 +3,12 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./customAuth";
 import { analyzeFinancialReport, generateRiskAlert, summarizeReconciliationResults } from "./openai";
+import { exportFinancialReport, ExportOptions } from "./exportService";
+import { 
+  parseFinancialReportPDF, 
+  calculateFinancialIndicators, 
+  generateComprehensiveReport 
+} from "./financialAnalysis";
 import { 
   getStockQuote, 
   getTimeSeriesDaily, 
@@ -61,6 +67,112 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Auth routes
   // Auth routes are now handled in customAuth.ts setupAuth function
+
+  // 导出财务分析报告
+  app.post("/api/reports/:reportId/export", isAuthenticated, async (req, res) => {
+    try {
+      console.log('=== 报告导出请求 ===');
+      console.log('用户ID:', req.user?.id || req.user?.claims?.sub);
+      console.log('报告ID:', req.params.reportId);
+      console.log('导出选项:', req.body);
+      
+      const reportId = req.params.reportId;
+      const { format, reportType, includeCharts } = req.body;
+      
+      // 验证导出格式
+      if (!format || !['pdf', 'excel', 'csv'].includes(format)) {
+        return res.status(400).json({ error: "无效的导出格式，支持：pdf, excel, csv" });
+      }
+      
+      // 验证报告类型
+      if (!reportType || !['full', 'summary', 'metrics'].includes(reportType)) {
+        return res.status(400).json({ error: "无效的报告类型，支持：full, summary, metrics" });
+      }
+      
+      const userId = req.user?.id || req.user?.claims?.sub;
+      
+      // 获取报告数据
+      const report = await storage.getFinancialReport(reportId);
+      if (!report) {
+        return res.status(404).json({ error: "报告不存在" });
+      }
+      
+      // 检查权限（用户只能导出自己的报告）
+      if (report.userId !== userId) {
+        return res.status(403).json({ error: "无权限访问此报告" });
+      }
+      
+      // 检查报告状态
+      if (report.processingStatus !== 'completed') {
+        return res.status(400).json({ error: "报告尚未完成分析，无法导出" });
+      }
+      
+      // 构造分析结果（从数据库字段重新构建）
+      const analysisResult = {
+        executiveSummary: report.executiveSummary || report.summary || '执行摘要暂无',
+        companyAnalysis: report.companyAnalysis || '公司分析暂无',
+        financialHealth: report.financialHealth || '财务健康分析暂无',
+        profitabilityAnalysis: report.profitabilityAnalysis || '盈利能力分析暂无',
+        operationalEfficiency: report.operationalEfficiency || '运营效率分析暂无',
+        cashFlowAnalysis: report.cashFlowAnalysis || '现金流分析暂无',
+        riskAssessment: report.riskAssessment || '风险评估暂无',
+        valuationAnalysis: report.valuationAnalysis || '估值分析暂无',
+        investmentRecommendation: report.investmentRecommendation || '投资建议暂无',
+        keyMetrics: report.keyMetrics || {},
+        overallRating: report.overallRating || 'C',
+        riskScore: report.riskScore || 50,
+        riskFactors: report.riskFactors || ['数据不完整'],
+        keyOpportunities: report.keyOpportunities || ['待分析'],
+        monitoringMetrics: report.monitoringMetrics || ['基础指标监控'],
+        catalysts: report.catalysts || ['待识别'],
+        targetPriceRange: report.targetPriceRange || { low: '待评估', base: '待评估', high: '待评估' },
+        investmentHorizon: report.investmentHorizon || '中期',
+        dataQuality: report.dataQuality || '中等',
+        analysisLimitations: report.analysisLimitations || ['数据来源限制'],
+        nextReviewDate: report.nextReviewDate || new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+        summary: report.summary || report.executiveSummary,
+        recommendations: report.recommendations || report.keyOpportunities || [],
+        dataConfidence: report.dataConfidence || '中',
+        analysisDate: report.createdAt?.toISOString().split('T')[0] || new Date().toISOString().split('T')[0]
+      };
+      
+      // 导出选项
+      const exportOptions: ExportOptions = {
+        format: format as 'pdf' | 'excel' | 'csv',
+        companyName: report.companyName || '未知公司',
+        reportType: reportType as 'full' | 'summary' | 'metrics',
+        includeCharts: includeCharts || false
+      };
+      
+      console.log('开始导出，选项:', exportOptions);
+      
+      // 执行导出
+      const exportResult = await exportFinancialReport(analysisResult, exportOptions);
+      
+      // 记录导出操作
+      await storage.trackUsage(userId, 'report_export');
+      console.log('用量追踪完成 - 报告导出');
+      
+      // 设置响应头
+      res.setHeader('Content-Type', exportResult.mimeType);
+      res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(exportResult.fileName)}"`);
+      res.setHeader('Content-Length', exportResult.size);
+      
+      // 发送文件
+      res.send(exportResult.fileBuffer);
+      
+      console.log(`=== 报告导出完成 ===`);
+      console.log(`文件名: ${exportResult.fileName}`);
+      console.log(`文件大小: ${exportResult.size} bytes`);
+      
+    } catch (error: any) {
+      console.error('=== 报告导出错误 ===', error);
+      res.status(500).json({ 
+        error: "报告导出失败", 
+        details: error.message 
+      });
+    }
+  });
 
   // File upload and analysis
   app.post('/api/upload/financial-report', isAuthenticated, upload.single('file'), async (req: any, res) => {
@@ -561,18 +673,81 @@ export async function registerRoutes(app: Express): Promise<Server> {
 }
 
 // Background processing functions
+// Enhanced FinSight AI processing function
 async function processFinancialReportAsync(reportId: string, filePath: string, mimeType: string) {
   try {
-    console.log(`=== 开始处理财务报告 ===`);
+    console.log(`=== FinSight AI 开始处理财务报告 ===`);
     console.log(`报告ID: ${reportId}`);
     console.log(`文件路径: ${filePath}`);
     console.log(`MIME类型: ${mimeType}`);
     
-    let textContent = '';
+    // Update status to processing
+    await storage.updateFinancialReportWithAnalysis(reportId, {
+      processingStatus: 'processing'
+    });
+
+    let analysisResults: any = {};
     
     if (mimeType === 'application/pdf') {
-      console.log('处理PDF文件...');
+      console.log('使用FinSight AI增强PDF解析...');
+      
       try {
+        // Use enhanced PDF parsing for structured financial data
+        const financialStatements = await parseFinancialReportPDF(filePath);
+        console.log('结构化财务数据提取成功:', {
+          company: financialStatements.metadata.companyName,
+          period: financialStatements.metadata.reportPeriod,
+          method: financialStatements.metadata.extractionMethod
+        });
+
+        // Calculate financial indicators
+        console.log('开始计算财务指标...');
+        const indicators = calculateFinancialIndicators(financialStatements);
+        console.log('财务指标计算完成');
+
+        // Generate comprehensive report
+        console.log('开始生成全面分析报告...');
+        const comprehensiveReport = await generateComprehensiveReport(
+          financialStatements, 
+          indicators, 
+          financialStatements.metadata.companyName
+        );
+        console.log('全面分析报告生成完成');
+
+        // Prepare analysis results
+        analysisResults = {
+          processingStatus: 'completed',
+          structuredData: financialStatements,
+          financialIndicators: indicators,
+          comprehensiveReport: comprehensiveReport,
+          extractionMethod: financialStatements.metadata.extractionMethod,
+          dataConfidence: (financialStatements.incomeStatement.confidence + 
+                         financialStatements.balanceSheet.confidence + 
+                         financialStatements.cashFlowStatement.confidence) / 3,
+          fiscalYear: financialStatements.metadata.fiscalYear,
+          currency: financialStatements.metadata.currency,
+          aiSummary: comprehensiveReport.executiveSummary.investmentThesis,
+          keyMetrics: {
+            ...indicators.profitability,
+            ...indicators.liquidity,
+            ...indicators.efficiency,
+            overallRating: comprehensiveReport.executiveSummary.overallRating,
+            confidenceLevel: comprehensiveReport.executiveSummary.confidenceLevel
+          },
+          riskScore: comprehensiveReport.riskAssessment.overallRiskScore
+        };
+
+        console.log('FinSight AI 分析完成:', {
+          rating: comprehensiveReport.executiveSummary.overallRating,
+          riskScore: comprehensiveReport.riskAssessment.overallRiskScore,
+          confidence: analysisResults.dataConfidence
+        });
+
+      } catch (enhancedError: any) {
+        console.log('增强PDF解析失败，回退到基础模式:', enhancedError.message);
+        
+        // Fallback to basic PDF parsing
+        let textContent = '';
         const dataBuffer = fs.readFileSync(filePath);
         console.log(`PDF文件大小: ${dataBuffer.length} 字节`);
         
@@ -638,91 +813,63 @@ async function processFinancialReportAsync(reportId: string, filePath: string, m
           console.log('警告：PDF文本内容过少或为空');
           throw new Error("PDF文件可能是扫描版或图片格式，无法提取文本内容。请上传包含文本的PDF文件。");
         }
-      } catch (pdfError: any) {
-        console.error('PDF解析错误详情:', {
-          message: pdfError?.message || 'Unknown error',
-          name: pdfError?.name || 'Unknown',
-          stack: pdfError?.stack?.substring(0, 500) || 'No stack'
-        });
+
+        // Use basic analysis for fallback
+        console.log('使用基础AI分析模式...');
+        const basicAnalysis = await analyzeFinancialReport(textContent);
         
-        if (pdfError.message?.includes('Invalid PDF') || 
-            pdfError.message?.includes('bad XRef') ||
-            pdfError.message?.includes('PDF header not found') ||
-            pdfError.message?.includes('XRef') ||
-            pdfError.message?.includes('所有PDF解析策略都失败了') ||
-            pdfError.name === 'FormatError') {
-          throw new Error("PDF文件格式错误或已损坏。请尝试重新保存PDF文件或使用其他PDF阅读器导出后重新上传。");
-        } else if (pdfError.message?.includes('图片格式') || pdfError.message?.includes('扫描版')) {
-          throw pdfError; // Re-throw our custom message
-        } else {
-          throw new Error("PDF文件处理失败，请检查文件格式是否正确。如问题持续，请联系技术支持。");
-        }
+        analysisResults = {
+          processingStatus: 'completed',
+          extractionMethod: 'pdf-parse',
+          dataConfidence: 0.6,
+          aiSummary: basicAnalysis.summary,
+          keyMetrics: basicAnalysis.keyMetrics,
+          riskScore: basicAnalysis.riskScore
+        };
+        
       }
     } else if (mimeType.includes('spreadsheet') || mimeType.includes('excel')) {
       console.log('处理Excel文件...');
       const workbook = xlsx.readFile(filePath);
       const sheetName = workbook.SheetNames[0];
       const worksheet = workbook.Sheets[sheetName];
-      textContent = xlsx.utils.sheet_to_csv(worksheet);
+      const textContent = xlsx.utils.sheet_to_csv(worksheet);
       console.log(`Excel文本提取完成，长度: ${textContent.length} 字符`);
+      
+      // Use basic analysis for Excel
+      const basicAnalysis = await analyzeFinancialReport(textContent);
+      analysisResults = {
+        processingStatus: 'completed',
+        extractionMethod: 'excel-parse',
+        dataConfidence: 0.7,
+        aiSummary: basicAnalysis.summary,
+        keyMetrics: basicAnalysis.keyMetrics,
+        riskScore: basicAnalysis.riskScore
+      };
     } else {
       console.log(`不支持的文件类型: ${mimeType}`);
+      throw new Error(`不支持的文件类型: ${mimeType}`);
     }
 
-    if (!textContent.trim()) {
-      console.log('错误：无法提取文件内容');
-      throw new Error("无法提取文件内容");
-    }
-
-    console.log('文本内容预览:', textContent.substring(0, 200) + '...');
+    // Save analysis results to database
+    await storage.updateFinancialReportWithAnalysis(reportId, analysisResults);
+    console.log('=== FinSight AI 财务报告处理完成 ===');
     
-    // Analyze with OpenAI
-    console.log('开始调用DeepSeek API进行分析...');
-    const analysis = await analyzeFinancialReport(textContent);
-    console.log('DeepSeek API分析完成:', {
-      summaryLength: analysis.summary.length,
-      riskScore: analysis.riskScore,
-      hasMetrics: !!analysis.keyMetrics
-    });
-    
-    // Update report with analysis results
-    console.log('更新数据库状态为已完成...');
-    await storage.updateFinancialReportStatus(
-      reportId,
-      'completed',
-      analysis.summary,
-      analysis.keyMetrics,
-      analysis.riskScore
-    );
-
-    // Track usage
-    const report = await storage.getFinancialReport(reportId);
-    if (report) {
-      await storage.trackUsage(report.userId, 'ai_analysis');
-      console.log('用量追踪完成 - AI分析');
-    }
-
-    // Clean up uploaded file
-    fs.unlinkSync(filePath);
-    console.log('临时文件清理完成');
-    console.log('=== 财务报告处理完成 ===');
   } catch (error: any) {
-    console.error("=== 财务报告处理错误 ===");
-    console.error("错误详情:", error);
-    console.error("报告ID:", reportId);
-    console.error("文件路径:", filePath);
+    console.error("=== FinSight AI 财务报告处理错误 ===", error);
     
-    // Save detailed error message for user feedback  
-    const errorMessage = error?.message || "文件处理失败，请重试";
-    await storage.updateFinancialReportStatus(reportId, 'failed', errorMessage);
-    console.log('数据库状态已更新为失败，错误信息:', errorMessage);
-    
+    // Update status to failed
+    await storage.updateFinancialReportWithAnalysis(reportId, {
+      processingStatus: 'failed'
+    }).catch(updateError => {
+      console.error('更新失败状态时出错:', updateError);
+    });
+
     // Clean up uploaded file
     if (fs.existsSync(filePath)) {
       fs.unlinkSync(filePath);
-      console.log('临时文件已清理');
+      console.log('临时文件清理完成');
     }
-    console.log('=== 财务报告处理结束（失败）===');
   }
 }
 

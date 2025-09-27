@@ -23,7 +23,7 @@ export default function Landing() {
               <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
                 <i className="fas fa-chart-line text-primary-foreground text-sm"></i>
               </div>
-              <span className="text-xl font-bold text-foreground">FinAI</span>
+              <span className="text-xl font-bold text-foreground">FinSight AI</span>
             </div>
             <div className="flex items-center space-x-4">
               <Button 
@@ -48,10 +48,10 @@ export default function Landing() {
       <section className="py-20 px-6 sm:px-8">
         <div className="max-w-7xl mx-auto text-center">
           <h1 className="text-5xl sm:text-6xl font-bold mb-6 bg-gradient-to-r from-foreground to-muted-foreground bg-clip-text text-transparent">
-            智能金融分析与<br />企业财务自动化平台
+            专业PDF财报分析平台<br />FinSight AI
           </h1>
           <p className="text-xl text-muted-foreground mb-8 max-w-3xl mx-auto">
-            让投资者"3分钟读懂100页财报"，让企业"1分钟完成财务对账"。用AI和数据科技重新定义财务分析。
+            上传PDF财报，获得8000+字专业分析报告。AI驱动的深度财务分析，20+核心指标计算，机构级投资建议。
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center mb-12">
             <Button 

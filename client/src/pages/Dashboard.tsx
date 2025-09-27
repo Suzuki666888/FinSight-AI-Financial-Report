@@ -10,14 +10,15 @@ import MarketDataSection from "@/components/MarketDataSection";
 import NewsSection from "@/components/NewsSection";
 import SettingsSection from "@/components/SettingsSection";
 import FileUpload from "@/components/FileUpload";
+import FinSightAnalysis from "@/components/FinSightAnalysis";
 import { isUnauthorizedError } from "@/lib/authUtils";
 
-type DashboardSection = 'overview' | 'reports' | 'market' | 'news' | 'upload' | 'reconciliation' | 'subscription' | 'settings';
+type DashboardSection = 'overview' | 'finsight' | 'reports' | 'market' | 'news' | 'upload' | 'reconciliation' | 'subscription' | 'settings';
 
 export default function Dashboard() {
   const { user, isLoading, isAuthenticated } = useAuth();
   const { toast } = useToast();
-  const [activeSection, setActiveSection] = useState<DashboardSection>('overview');
+  const [activeSection, setActiveSection] = useState<DashboardSection>('finsight');
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -46,6 +47,8 @@ export default function Dashboard() {
     switch (activeSection) {
       case 'overview':
         return <FinancialMetrics />;
+      case 'finsight':
+        return <FinSightAnalysis />;
       case 'reports':
         return <ReportsSection />;
       case 'market':
@@ -61,7 +64,7 @@ export default function Dashboard() {
       case 'settings':
         return <SettingsSection />;
       default:
-        return <FinancialMetrics />;
+        return <FinSightAnalysis />; // 默认显示FinSight AI
     }
   };
 

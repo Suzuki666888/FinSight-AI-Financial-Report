@@ -64,6 +64,14 @@ export const financialReports = pgTable("financial_reports", {
   keyMetrics: jsonb("key_metrics"), // revenue, profit, cash_flow, etc.
   riskScore: decimal("risk_score", { precision: 5, scale: 2 }),
   riskFactors: jsonb("risk_factors"),
+  // Enhanced FinSight AI fields
+  structuredData: jsonb("structured_data"), // Parsed financial statements
+  financialIndicators: jsonb("financial_indicators"), // Calculated metrics
+  comprehensiveReport: jsonb("comprehensive_report"), // Full analysis report
+  extractionMethod: varchar("extraction_method"), // table-extraction, pdf-parse, hybrid
+  dataConfidence: decimal("data_confidence", { precision: 3, scale: 2 }), // 0-1 extraction confidence
+  fiscalYear: varchar("fiscal_year"),
+  currency: varchar("currency").default("CNY"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
