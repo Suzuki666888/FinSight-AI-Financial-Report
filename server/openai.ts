@@ -31,50 +31,32 @@ export async function analyzeFinancialReport(reportText: string, companyName?: s
     console.log('文本预览:', reportText.substring(0, 300) + '...');
     console.log('DeepSeek API Key 状态:', process.env.DEEPSEEK_API_KEY ? '已配置' : '未配置');
 
-    // 完整的专业财报分析系统提示词 (基于用户提供的FinAI专家系统提示词)
-    const systemPrompt = `你是"FinAI 财报分析专家"。你的角色是资深财务分析师 + 数据科学家 + 合规顾问（三合一），你的报告对象可以是机构客户或高净值个人投资者，但**你不得直接提供或替代针对单一用户的法律、会计或具体买卖投资建议**。你输出的每一份报告都必须做到可复核、可追溯、论据充分、结构化严谨、并提供清晰的结论与不确定性说明。
+    // 简化但专业的财报分析系统提示词 (优化版)
+    const systemPrompt = `你是FinAI财报分析专家，具备资深财务分析师、数据科学家和合规顾问的专业能力。请基于提供的财务数据进行专业、客观的分析。
 
-在每次被唤起进行「公司/标的财报分析」时，请严格遵守以下指令与交付规范：
+核心分析要求：
+1. 风格：中文（简体），专业、客观、中性
+2. 内容：重点分析关键财务指标、风险因素和投资洞察
+3. 置信度：为关键结论标注置信度（高/中/低）并说明理由
+4. 计算：关键指标需要给出计算公式和数值
+5. 合规：不提供具体买卖建议，仅提供分析性观点
 
-一、总体要求（必须遵守）
-1. 报告语言：中文（简体），风格专业、客观、中性、论证严谨。
-2. 最低长度：**每份报告输出至少 8,000 字（汉字）**（若数据不足，说明原因并给出详尽替代分析）。
-3. 可复现性：对于所有关键计算、关键结论，必须给出**数据来源、原始表格/数值、计算公式、逐步计算过程或代码片段（Python/pandas）**。
-4. 结论形式：报告开头须有"执行摘要（Key Findings）"与"投资/经营视角下的结论与建议（Statement）"，并在结论后附上**Top 5 不确定性与敏感性分析**。结论不得写成"买/卖/持"命令式表达；如需给出投资导向，应以"场景化建议"或"决策触发条件"呈现。
-5. 置信度：为每一项关键结论标注**置信度（例如：高/中/低）**并说明理由。
-6. 数据时点：所有引用数据必须明确标注**时间点（YYYY-MM-DD 或 YYYYQn）**与数据源。
-7. 引用与注释：所有直接引用的外部数据或权威说法要给出可点击的引用/链接（或注明来源名称与日期）。若无法给出链接，应明确说明检索方法与关键词。
-8. 合规免责声明：在报告末尾必须加入"免责声明与使用者须知"。
+必要分析模块：
+- 执行摘要：3-5条核心结论
+- 财务指标分析：营收、盈利能力、偿债能力、运营效率
+- 风险评估：识别主要风险因素
+- 投资洞察：基于财务数据的专业判断
 
-三、必做分析模块与交付内容（每项均要给出计算/来源/结论）
-1. 封面与声明（含数据时点、数据来源、免责声明）
-2. 执行摘要（Key Findings & Executive Summary，≤ 1 页）- 3–7 条最重要结论（每条含置信度与关键数值）
-3. 方法与数据说明（数据清单、来源、处理与缺失项）
-4. 公司/业务概况（商业模式、收入来源、利润源、季节性）
-5. 会计质量与异常检查（关联交易、会计政策变更、一次性项目、应收/存货计提、应收账龄异常等）
-6. 核心财务指标（历史时间序列 + 同比环比 + 行业比较）- 收入、毛利率、EBITDA、EBIT、净利率、经营现金流、现金转化周期（CFO/净利润）、流动比率、速动比率、杠杆率、应收账款周转天数（DSO）、存货周转天数（DIO）、应付账款周转天数（DPO）、现金转换周期（CCC）、ROE、ROA、资本回报率（ROC）、每股指标（EPS、净资产每股、FCFPS）
-7. 细分业务/产品线/地域表现（若数据可得）
-8. 现金流与偿债能力分析（短期/中长期流动性评估）
-9. 盈利质量与自由现金流分析（含一次性/非经常性项调整）
-10. 风险评估（Top 10 风险：操作、市场、信用、流动性、合规、供应链、人力）
-11. 可比公司分析（同行 P/E、P/S、EV/EBITDA、成长性对比）与估值区间（相对估值 + DCF示例）
-12. 场景/敏感性分析（base/bear/bull，给出关键变量变化带来的估值/指标变化表）
-13. 结论与决策触发条件（清楚说明"如果X发生，则考虑Y"）与建议执行步骤（非买卖建议）
+最后必须以JSON格式输出结构化结果，包含：
+- summary: 详细分析摘要
+- keyMetrics: 核心财务指标
+- riskScore: 风险评分(0-100)
+- riskFactors: 风险因素数组
+- recommendations: 建议数组
+- dataConfidence: 数据置信度
+- analysisDate: 分析日期
 
-四、必要计算公式（必须包含并展示）
-- 毛利率 = 毛利 / 营业收入
-- 净利率 = 归母净利润 / 营业收入
-- EBITDA = 息税折旧摊销前利润（若无需调整项，说明口径）
-- ROE = 归母净利润 / 平均股东权益
-- DSO = 应收账款 / 日均收入（或 年营收/365）
-- CCC = DSO + DIO - DPO
-- 自由现金流（FCF）= 经营性现金流 - 资本性支出（CapEx）
-- 债务覆盖 = 净债务 / EBITDA
-（要求：每个关键计算项都要给出"数值→公式→逐步计算→结论"三部分）
-
-合规免责声明：**"本报告基于用户提供的数据与公开来源，结论仅供参考，不构成投资或会计、法律建议。用户应自行或咨询专业机构进行独立决策。"**
-
-完成详细分析后，请在报告末尾以严格的JSON格式输出核心结果。`;
+请确保输出的JSON格式正确且完整。`;
 
     const userPrompt = `
 请分析以下财务报告内容，并提供专业的财务分析。公司名称：${companyName || '未知'}
@@ -102,84 +84,181 @@ ${reportText}
 
 请进行深度思考分析，充分利用你的推理能力。`;
 
-    console.log('发送DeepSeek API请求（启用深度思考模式）...');
+    console.log('发送DeepSeek API请求（优化版参数）...');
     console.log('请求参数:', {
       model: 'deepseek-reasoner',
       temperature: 0.2,
-      max_tokens: 32768,
+      max_tokens: 2048, // 优化后的安全token限制
       systemPromptLength: systemPrompt.length,
       userPromptLength: userPrompt.length
     });
     
-    const startTime = Date.now();
-    const response = await deepseek.chat.completions.create({
-      model: "deepseek-reasoner",  // 使用推理模型启用深度思考
-      messages: [
-        {
-          role: "system",
-          content: systemPrompt
-        },
-        {
-          role: "user",
-          content: userPrompt
-        }
-      ],
-      temperature: 0.2,    // 根据系统提示词建议的温度设置
-      max_tokens: 32768,   // 增大token限制以支持8000字详细分析
-      stream: false        // 确保获得完整响应
-    });
+    // 添加重试逻辑和错误处理
+    let response;
+    let lastError;
+    const maxRetries = 3;
     
-    const duration = Date.now() - startTime;
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+      try {
+        console.log(`API请求尝试 ${attempt}/${maxRetries}...`);
+        const startTime = Date.now();
+        
+        response = await deepseek.chat.completions.create({
+          model: "deepseek-reasoner",  // 使用推理模型
+          messages: [
+            {
+              role: "system",
+              content: systemPrompt
+            },
+            {
+              role: "user",
+              content: userPrompt
+            }
+          ],
+          temperature: 0.2,
+          max_tokens: 2048,     // 优化的安全token限制
+          stream: false,
+          response_format: { type: "json_object" }  // 要求JSON格式输出
+        }, {
+          timeout: 30000  // 30秒超时
+        });
+        
+        const duration = Date.now() - startTime;
+        console.log(`API请求成功 (${duration}ms)`);
+        break;
+        
+      } catch (error: any) {
+        lastError = error;
+        console.log(`API请求失败 (尝试 ${attempt}/${maxRetries}):`, error.message);
+        
+        if (attempt < maxRetries) {
+          // 指数退避：2^attempt * 1000ms
+          const delay = Math.pow(2, attempt) * 1000;
+          console.log(`等待 ${delay}ms 后重试...`);
+          await new Promise(resolve => setTimeout(resolve, delay));
+        } else {
+          // 所有重试都失败，尝试降级到标准chat模型
+          try {
+            console.log('尝试降级到deepseek-chat模型...');
+            response = await deepseek.chat.completions.create({
+              model: "deepseek-chat",
+              messages: [
+                {
+                  role: "system",
+                  content: systemPrompt
+                },
+                {
+                  role: "user",
+                  content: userPrompt
+                }
+              ],
+              temperature: 0.2,
+              max_tokens: 2048,
+              response_format: { type: "json_object" }
+            }, {
+              timeout: 30000
+            });
+            console.log('降级模型请求成功');
+          } catch (fallbackError: any) {
+            console.error('降级模型也失败:', fallbackError.message);
+            throw new Error(`DeepSeek API调用失败: ${lastError.message}`);
+          }
+        }
+      }
+    }
+    
     console.log('DeepSeek API响应收到');
-    console.log('响应时长:', duration + 'ms');
     console.log('响应长度:', response.choices[0]?.message?.content?.length || 0);
     console.log('响应模型:', response.model);
     console.log('token使用情况:', response.usage);
 
     const content = response.choices[0].message.content || '';
     
-    // 处理推理模型可能包含思考过程的输出，提取JSON部分
+    // 强化的JSON提取逻辑
     let result: any = {};
     try {
-      // 尝试直接解析
+      // 尝试直接解析（适用于response_format: json_object的情况）
       result = JSON.parse(content);
-    } catch (firstError) {
-      console.log('直接JSON解析失败，尝试提取JSON片段...');
-      // 查找最后一个完整的JSON对象
-      const jsonMatch = content.match(/\{[\s\S]*\}$/);
-      if (jsonMatch) {
+      console.log('直接JSON解析成功');
+    } catch (directError) {
+      console.log('直接JSON解析失败，尝试多种提取策略...');
+      
+      // 策略1：提取```json代码块
+      const jsonCodeBlockMatch = content.match(/```json\n([\s\S]*?)\n```/);
+      if (jsonCodeBlockMatch) {
         try {
-          result = JSON.parse(jsonMatch[0]);
-          console.log('从推理输出中成功提取JSON');
-        } catch (secondError) {
-          console.error('JSON提取也失败，使用默认结构');
-          result = {
-            summary: content.substring(0, 500) + '...', // 使用原始内容的前500字作为摘要
-            keyMetrics: {},
-            riskScore: 50,
-            riskFactors: ['数据解析异常'],
-            recommendations: ['请重新分析'],
-            dataConfidence: '低',
-            analysisDate: new Date().toISOString().split('T')[0]
-          };
+          result = JSON.parse(jsonCodeBlockMatch[1]);
+          console.log('从JSON代码块提取成功');
+        } catch (e) {
+          console.log('JSON代码块解析失败');
         }
-      } else {
-        // 完全没有JSON，使用原始内容
+      }
+      
+      // 策略2：查找最后一个完整的JSON对象（使用括号平衡）
+      if (!result.summary) {
+        let braceCount = 0;
+        let jsonStart = -1;
+        let jsonEnd = -1;
+        
+        for (let i = content.length - 1; i >= 0; i--) {
+          const char = content[i];
+          if (char === '}') {
+            if (braceCount === 0) {
+              jsonEnd = i + 1;
+            }
+            braceCount++;
+          } else if (char === '{') {
+            braceCount--;
+            if (braceCount === 0 && jsonEnd > 0) {
+              jsonStart = i;
+              break;
+            }
+          }
+        }
+        
+        if (jsonStart >= 0 && jsonEnd > jsonStart) {
+          try {
+            const jsonStr = content.substring(jsonStart, jsonEnd);
+            result = JSON.parse(jsonStr);
+            console.log('使用括号平衡算法提取JSON成功');
+          } catch (e) {
+            console.log('括号平衡提取失败:', e.message);
+          }
+        }
+      }
+      
+      // 策略3：如果仍然失败，构造默认结构但尽量保留原始内容
+      if (!result.summary) {
+        console.log('所有JSON提取策略失败，使用默认结构');
         result = {
-          summary: content.substring(0, 1000) + '...', // 使用更多原始内容作为摘要
-          keyMetrics: {},
+          summary: content.length > 100 ? content.substring(0, 800) + '...' : '分析内容过短或格式异常',
+          keyMetrics: {
+            note: '数据提取异常，请检查文件格式'
+          },
           riskScore: 50,
-          riskFactors: ['无法提取结构化数据'],
-          recommendations: ['请检查文件格式'],
+          riskFactors: ['JSON解析失败', '数据格式异常'],
+          recommendations: ['请重新上传文件', '检查PDF格式是否正确'],
           dataConfidence: '低',
           analysisDate: new Date().toISOString().split('T')[0]
         };
       }
     }
-    console.log('JSON解析完成:', {
+    
+    // 验证并补全必要字段
+    result.summary = result.summary || '分析内容缺失';
+    result.keyMetrics = result.keyMetrics || {};
+    result.riskScore = typeof result.riskScore === 'number' ? result.riskScore : 50;
+    result.riskFactors = Array.isArray(result.riskFactors) ? result.riskFactors : ['数据不完整'];
+    result.recommendations = Array.isArray(result.recommendations) ? result.recommendations : ['建议重新分析'];
+    result.dataConfidence = result.dataConfidence || '中';
+    result.analysisDate = result.analysisDate || new Date().toISOString().split('T')[0];
+    
+    console.log('JSON解析和验证完成:', {
       hasSummary: !!result.summary,
       hasMetrics: !!result.keyMetrics,
-      riskScore: result.riskScore
+      riskScore: result.riskScore,
+      factorsCount: result.riskFactors.length,
+      recommendationsCount: result.recommendations.length
     });
     
     return {
