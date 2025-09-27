@@ -3,6 +3,14 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { analyzeFinancialReport, generateRiskAlert, summarizeReconciliationResults } from "./openai";
+import { 
+  getStockQuote, 
+  getTimeSeriesDaily, 
+  getCompanyOverview, 
+  getTechnicalIndicator, 
+  searchSymbols, 
+  getMarketOverview 
+} from "./alphaVantage";
 import Stripe from "stripe";
 import multer from "multer";
 import path from "path";
@@ -338,6 +346,105 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Activation error:", error);
       res.status(400).json({ error: { message: error.message } });
+    }
+  });
+
+  // Market data endpoints
+  app.get('/api/market/quote/:symbol', isAuthenticated, async (req: any, res) => {
+    try {
+      const { symbol } = req.params;
+      const userId = req.user.claims.sub;
+      
+      await storage.trackUsage(userId, 'market_data_call');
+      
+      const quote = await getStockQuote(symbol);
+      res.json(quote);
+    } catch (error: any) {
+      console.error("Market quote error:", error);
+      res.status(500).json({ message: error.message || "获取股票报价失败" });
+    }
+  });
+
+  app.get('/api/market/overview', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      await storage.trackUsage(userId, 'market_data_call');
+      
+      const overview = await getMarketOverview();
+      res.json(overview);
+    } catch (error: any) {
+      console.error("Market overview error:", error);
+      res.status(500).json({ message: error.message || "获取市场概览失败" });
+    }
+  });
+
+  app.get('/api/market/timeseries/:symbol', isAuthenticated, async (req: any, res) => {
+    try {
+      const { symbol } = req.params;
+      const { days = 30 } = req.query;
+      const userId = req.user.claims.sub;
+      
+      await storage.trackUsage(userId, 'market_data_call');
+      
+      const timeSeries = await getTimeSeriesDaily(symbol, parseInt(days as string));
+      res.json(timeSeries);
+    } catch (error: any) {
+      console.error("Time series error:", error);
+      res.status(500).json({ message: error.message || "获取历史数据失败" });
+    }
+  });
+
+  app.get('/api/market/company/:symbol', isAuthenticated, async (req: any, res) => {
+    try {
+      const { symbol } = req.params;
+      const userId = req.user.claims.sub;
+      
+      await storage.trackUsage(userId, 'market_data_call');
+      
+      const company = await getCompanyOverview(symbol);
+      res.json(company);
+    } catch (error: any) {
+      console.error("Company overview error:", error);
+      res.status(500).json({ message: error.message || "获取公司信息失败" });
+    }
+  });
+
+  app.get('/api/market/indicator/:symbol/:indicator', isAuthenticated, async (req: any, res) => {
+    try {
+      const { symbol, indicator } = req.params;
+      const { period = 14 } = req.query;
+      const userId = req.user.claims.sub;
+      
+      await storage.trackUsage(userId, 'market_data_call');
+      
+      const data = await getTechnicalIndicator(
+        symbol, 
+        indicator as 'RSI' | 'MACD' | 'SMA' | 'EMA',
+        parseInt(period as string)
+      );
+      res.json(data);
+    } catch (error: any) {
+      console.error("Technical indicator error:", error);
+      res.status(500).json({ message: error.message || "获取技术指标失败" });
+    }
+  });
+
+  app.get('/api/market/search', isAuthenticated, async (req: any, res) => {
+    try {
+      const { q } = req.query;
+      const userId = req.user.claims.sub;
+      
+      if (!q) {
+        return res.status(400).json({ message: "搜索关键词不能为空" });
+      }
+      
+      await storage.trackUsage(userId, 'market_data_call');
+      
+      const results = await searchSymbols(q as string);
+      res.json(results);
+    } catch (error: any) {
+      console.error("Symbol search error:", error);
+      res.status(500).json({ message: error.message || "搜索股票失败" });
     }
   });
 
