@@ -575,10 +575,35 @@ async function processFinancialReportAsync(reportId: string, filePath: string, m
     
     if (mimeType === 'application/pdf') {
       console.log('处理PDF文件...');
-      const dataBuffer = fs.readFileSync(filePath);
-      const pdfData = await pdfParse(dataBuffer);
-      textContent = pdfData.text;
-      console.log(`PDF文本提取完成，长度: ${textContent.length} 字符`);
+      try {
+        const dataBuffer = fs.readFileSync(filePath);
+        console.log(`PDF文件大小: ${dataBuffer.length} 字节`);
+        const pdfData = await pdfParse(dataBuffer);
+        textContent = pdfData.text;
+        console.log(`PDF文本提取完成，长度: ${textContent.length} 字符`);
+        
+        if (!textContent || textContent.trim().length < 50) {
+          console.log('警告：PDF文本内容过少或为空');
+          throw new Error("PDF文件可能是扫描版或图片格式，无法提取文本内容。请上传包含文本的PDF文件。");
+        }
+      } catch (pdfError: any) {
+        console.error('PDF解析错误详情:', {
+          message: pdfError?.message || 'Unknown error',
+          name: pdfError?.name || 'Unknown',
+          stack: pdfError?.stack?.substring(0, 500) || 'No stack'
+        });
+        
+        if (pdfError.message?.includes('Invalid PDF') || 
+            pdfError.message?.includes('bad XRef') ||
+            pdfError.message?.includes('PDF header not found') ||
+            pdfError.name === 'FormatError') {
+          throw new Error("PDF文件格式错误或已损坏，请确认文件完整性后重新上传。");
+        } else if (pdfError.message?.includes('图片格式') || pdfError.message?.includes('扫描版')) {
+          throw pdfError; // Re-throw our custom message
+        } else {
+          throw new Error("PDF文件处理失败，请检查文件格式是否正确。如问题持续，请联系技术支持。");
+        }
+      }
     } else if (mimeType.includes('spreadsheet') || mimeType.includes('excel')) {
       console.log('处理Excel文件...');
       const workbook = xlsx.readFile(filePath);
@@ -627,14 +652,16 @@ async function processFinancialReportAsync(reportId: string, filePath: string, m
     fs.unlinkSync(filePath);
     console.log('临时文件清理完成');
     console.log('=== 财务报告处理完成 ===');
-  } catch (error) {
+  } catch (error: any) {
     console.error("=== 财务报告处理错误 ===");
     console.error("错误详情:", error);
     console.error("报告ID:", reportId);
     console.error("文件路径:", filePath);
     
-    await storage.updateFinancialReportStatus(reportId, 'failed');
-    console.log('数据库状态已更新为失败');
+    // Save detailed error message for user feedback  
+    const errorMessage = error?.message || "文件处理失败，请重试";
+    await storage.updateFinancialReportStatus(reportId, 'failed', errorMessage);
+    console.log('数据库状态已更新为失败，错误信息:', errorMessage);
     
     // Clean up uploaded file
     if (fs.existsSync(filePath)) {
