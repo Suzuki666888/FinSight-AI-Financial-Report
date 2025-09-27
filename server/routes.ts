@@ -113,7 +113,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Process file in background
       console.log('开始后台处理文件:', report.id, file.path, file.mimetype);
-      processFinancialReportAsync(report.id, file.path, file.mimetype);
+      console.log('文件是否存在:', fs.existsSync(file.path));
+      console.log('文件大小:', fs.existsSync(file.path) ? fs.statSync(file.path).size : 'N/A');
+      
+      // 立即触发异步处理（不等待结果）
+      processFinancialReportAsync(report.id, file.path, file.mimetype).catch(error => {
+        console.error('后台处理异步错误:', error);
+      });
 
       res.json({ 
         reportId: report.id,
