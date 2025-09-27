@@ -16,7 +16,7 @@ export default function FinancialMetrics() {
     queryKey: ["/api/usage/stats"],
   });
 
-  const recentReports = reports?.slice(0, 3) || [];
+  const recentReports = Array.isArray(reports) ? reports.slice(0, 3) : [];
 
   if (reportsLoading && statsLoading && usageLoading) {
     return (
@@ -61,7 +61,7 @@ export default function FinancialMetrics() {
             <span className="text-chart-2 text-sm font-medium">AI分析</span>
           </div>
           <div className="text-2xl font-bold mb-1" data-testid="text-ai-analyses">
-            {usageStats?.filter(u => u.usageType === 'ai_analysis').length || 0}
+            {Array.isArray(usageStats) ? usageStats.filter(u => u.usageType === 'ai_analysis').length : 0}
           </div>
           <div className="text-muted-foreground text-sm">本月AI分析</div>
         </Card>
@@ -92,7 +92,10 @@ export default function FinancialMetrics() {
             </div>
           </div>
           <div className="text-2xl font-bold mb-1" data-testid="text-risk-score">
-            {reports?.reduce((acc, r) => acc + (r.riskScore || 0), 0) / (reports?.length || 1) || 75}
+            {Array.isArray(reports) && reports.length > 0 
+              ? Math.round(reports.reduce((acc, r) => acc + (r.riskScore || 0), 0) / reports.length)
+              : 75
+            }
           </div>
           <div className="text-muted-foreground text-sm">平均风险评分</div>
         </Card>

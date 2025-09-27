@@ -31,7 +31,7 @@ export default function ReportsSection() {
     );
   }
 
-  const completedReports = reports?.filter(r => r.processingStatus === 'completed') || [];
+  const completedReports = Array.isArray(reports) ? reports.filter(r => r.processingStatus === 'completed') : [];
   const latestReport = completedReports[0];
 
   return (
@@ -44,9 +44,9 @@ export default function ReportsSection() {
             data-testid="select-company-filter"
           >
             <option>全部公司</option>
-            {[...new Set(reports?.map(r => r.companyName).filter(Boolean))].map(company => (
+            {Array.isArray(reports) ? [...new Set(reports.map(r => r.companyName).filter(Boolean))].map(company => (
               <option key={company} value={company}>{company}</option>
-            ))}
+            )) : null}
           </select>
           <select
             className="bg-input border border-border rounded-lg px-4 py-2 focus:ring-2 focus:ring-ring"
