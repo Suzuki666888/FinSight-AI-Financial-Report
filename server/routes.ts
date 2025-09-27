@@ -584,11 +584,66 @@ async function processFinancialReportAsync(reportId: string, filePath: string, m
       try {
         const dataBuffer = fs.readFileSync(filePath);
         console.log(`PDF文件大小: ${dataBuffer.length} 字节`);
-        const pdfData = await pdfParse(dataBuffer);
+        
+        // 尝试多种PDF解析策略
+        let pdfData: any = null;
+        let parseSuccess = false;
+        
+        // 策略1：标准解析
+        try {
+          pdfData = await pdfParse(dataBuffer);
+          parseSuccess = true;
+          console.log('标准PDF解析成功');
+        } catch (standardError: any) {
+          console.log('标准PDF解析失败，尝试宽松模式:', standardError.message);
+          
+          // 策略2：宽松模式解析
+          try {
+            pdfData = await pdfParse(dataBuffer, {
+              // 启用宽松模式以处理格式不严格的PDF
+              max: 0, // 无页数限制
+              version: 'v2.0.550' // 使用兼容性更好的版本
+            });
+            parseSuccess = true;
+            console.log('宽松模式PDF解析成功');
+          } catch (lenientError: any) {
+            console.log('宽松模式也失败，尝试文本提取模式:', lenientError.message);
+            
+            // 策略3：仅文本提取模式 - 用于测试和简单PDF
+            const dataString = dataBuffer.toString('binary');
+            if (dataString.includes('PDF') && dataString.includes('BT') && dataString.includes('ET')) {
+              // 简单的文本提取，查找BT...ET之间的内容
+              const textMatches = dataString.match(/BT([\s\S]*?)ET/g) || [];
+              let extractedText = '';
+              
+              for (const match of textMatches) {
+                // 提取Tj指令中的文本内容
+                const textCommands = match.match(/\(([^)]*)\)\s*Tj/g) || [];
+                for (const cmd of textCommands) {
+                  const text = cmd.match(/\(([^)]*)\)/)?.[1];
+                  if (text) {
+                    extractedText += text + ' ';
+                  }
+                }
+              }
+              
+              if (extractedText.trim().length > 0) {
+                pdfData = { text: extractedText.trim() };
+                parseSuccess = true;
+                console.log('简单文本提取成功，长度:', extractedText.length);
+              }
+            }
+          }
+        }
+        
+        if (!parseSuccess || !pdfData) {
+          throw new Error('所有PDF解析策略都失败了');
+        }
+        
         textContent = pdfData.text;
         console.log(`PDF文本提取完成，长度: ${textContent.length} 字符`);
         
-        if (!textContent || textContent.trim().length < 50) {
+        if (!textContent || textContent.trim().length < 20) { // 降低最小长度要求
           console.log('警告：PDF文本内容过少或为空');
           throw new Error("PDF文件可能是扫描版或图片格式，无法提取文本内容。请上传包含文本的PDF文件。");
         }
@@ -603,6 +658,7 @@ async function processFinancialReportAsync(reportId: string, filePath: string, m
             pdfError.message?.includes('bad XRef') ||
             pdfError.message?.includes('PDF header not found') ||
             pdfError.message?.includes('XRef') ||
+            pdfError.message?.includes('所有PDF解析策略都失败了') ||
             pdfError.name === 'FormatError') {
           throw new Error("PDF文件格式错误或已损坏。请尝试重新保存PDF文件或使用其他PDF阅读器导出后重新上传。");
         } else if (pdfError.message?.includes('图片格式') || pdfError.message?.includes('扫描版')) {

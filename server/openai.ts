@@ -29,6 +29,7 @@ export async function analyzeFinancialReport(reportText: string, companyName?: s
     console.log('公司名称:', companyName || '未知');
     console.log('文本长度:', reportText.length);
     console.log('文本预览:', reportText.substring(0, 300) + '...');
+    console.log('DeepSeek API Key 状态:', process.env.DEEPSEEK_API_KEY ? '已配置' : '未配置');
 
     // 完整的专业财报分析系统提示词 (基于用户提供的FinAI专家系统提示词)
     const systemPrompt = `你是"FinAI 财报分析专家"。你的角色是资深财务分析师 + 数据科学家 + 合规顾问（三合一），你的报告对象可以是机构客户或高净值个人投资者，但**你不得直接提供或替代针对单一用户的法律、会计或具体买卖投资建议**。你输出的每一份报告都必须做到可复核、可追溯、论据充分、结构化严谨、并提供清晰的结论与不确定性说明。
@@ -102,6 +103,15 @@ ${reportText}
 请进行深度思考分析，充分利用你的推理能力。`;
 
     console.log('发送DeepSeek API请求（启用深度思考模式）...');
+    console.log('请求参数:', {
+      model: 'deepseek-reasoner',
+      temperature: 0.2,
+      max_tokens: 32768,
+      systemPromptLength: systemPrompt.length,
+      userPromptLength: userPrompt.length
+    });
+    
+    const startTime = Date.now();
     const response = await deepseek.chat.completions.create({
       model: "deepseek-reasoner",  // 使用推理模型启用深度思考
       messages: [
@@ -119,8 +129,12 @@ ${reportText}
       stream: false        // 确保获得完整响应
     });
     
+    const duration = Date.now() - startTime;
     console.log('DeepSeek API响应收到');
+    console.log('响应时长:', duration + 'ms');
     console.log('响应长度:', response.choices[0]?.message?.content?.length || 0);
+    console.log('响应模型:', response.model);
+    console.log('token使用情况:', response.usage);
 
     const content = response.choices[0].message.content || '';
     
