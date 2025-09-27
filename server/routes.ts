@@ -206,10 +206,68 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const endDate = new Date(req.query.endDate as string || new Date().toISOString());
       
       const stats = await storage.getUsageStats(userId, startDate, endDate);
-      res.json(stats);
+      
+      // Format stats for frontend
+      const usageByType: { [key: string]: number } = {};
+      let totalUsage = 0;
+      
+      stats.forEach(stat => {
+        usageByType[stat.usageType] = (usageByType[stat.usageType] || 0) + stat.usageCount;
+        totalUsage += stat.usageCount;
+      });
+      
+      // Get user subscription plan to determine limits
+      const user = await storage.getUser(userId);
+      const monthlyLimit = user?.subscriptionPlan === 'enterprise' ? 10000 : 
+                          user?.subscriptionPlan === 'professional' ? 2000 : 500;
+      
+      res.json({
+        monthlyUsage: totalUsage,
+        monthlyLimit,
+        usageByType
+      });
     } catch (error) {
       console.error("Error fetching usage stats:", error);
       res.status(500).json({ message: "获取使用统计失败" });
+    }
+  });
+
+  // Billing history
+  app.get('/api/billing/history', isAuthenticated, async (req: any, res) => {
+    try {
+      if (!stripe) {
+        return res.status(503).json({ 
+          message: "支付服务暂时不可用，请联系管理员配置支付密钥" 
+        });
+      }
+
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (!user || !user.stripeCustomerId) {
+        return res.json([]);
+      }
+
+      // Get invoices from Stripe
+      const invoices = await stripe.invoices.list({
+        customer: user.stripeCustomerId,
+        limit: 20,
+      });
+
+      const billingHistory = invoices.data.map(invoice => ({
+        id: invoice.id,
+        date: new Date(invoice.created * 1000).toISOString().split('T')[0],
+        plan: invoice.lines.data[0]?.description || '未知套餐',
+        amount: (invoice.amount_paid || 0) / 100, // Convert from cents
+        status: invoice.status === 'paid' ? '已支付' : 
+                invoice.status === 'open' ? '待支付' : '失败',
+        invoiceUrl: invoice.hosted_invoice_url,
+      }));
+
+      res.json(billingHistory);
+    } catch (error) {
+      console.error("Error fetching billing history:", error);
+      res.status(500).json({ message: "获取账单历史失败" });
     }
   });
 

@@ -36,30 +36,10 @@ export default function SubscriptionSection() {
     queryKey: ["/api/usage/stats"],
   });
 
-  // Mock billing history - in real app this would come from Stripe
-  const billingHistory: BillingRecord[] = [
-    {
-      id: "1",
-      date: "2024-11-15",
-      plan: "专业版",
-      amount: 999,
-      status: "已支付",
-    },
-    {
-      id: "2", 
-      date: "2024-10-15",
-      plan: "专业版",
-      amount: 999,
-      status: "已支付",
-    },
-    {
-      id: "3",
-      date: "2024-09-15", 
-      plan: "基础版",
-      amount: 199,
-      status: "已支付",
-    },
-  ];
+  const { data: billingHistory, isLoading: billingLoading } = useQuery<BillingRecord[]>({
+    queryKey: ["/api/billing/history"],
+    retry: false,
+  });
 
   const upgradeMutation = useMutation({
     mutationFn: async (plan: string) => {
@@ -376,38 +356,62 @@ export default function SubscriptionSection() {
           </div>
         </div>
         
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead className="bg-muted/50">
-              <tr>
-                <th className="text-left p-4 font-medium text-sm">日期</th>
-                <th className="text-left p-4 font-medium text-sm">计划</th>
-                <th className="text-left p-4 font-medium text-sm">金额</th>
-                <th className="text-left p-4 font-medium text-sm">状态</th>
-                <th className="text-left p-4 font-medium text-sm">发票</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {billingHistory.map((bill) => (
-                <tr key={bill.id} data-testid={`billing-row-${bill.id}`}>
-                  <td className="p-4 text-sm">{bill.date}</td>
-                  <td className="p-4 text-sm">{bill.plan}</td>
-                  <td className="p-4 text-sm font-medium">¥{bill.amount.toLocaleString()}</td>
-                  <td className="p-4">
-                    <Badge variant={bill.status === '已支付' ? 'default' : 'destructive'}>
-                      {bill.status}
-                    </Badge>
-                  </td>
-                  <td className="p-4">
-                    <Button variant="ghost" size="sm" data-testid={`button-download-${bill.id}`}>
-                      <i className="fas fa-download mr-1"></i>下载
-                    </Button>
-                  </td>
+        {billingLoading ? (
+          <div className="p-8 text-center">
+            <div className="space-y-2">
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-3/4" />
+              <Skeleton className="h-4 w-1/2" />
+            </div>
+          </div>
+        ) : billingHistory && billingHistory.length > 0 ? (
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="bg-muted/50">
+                <tr>
+                  <th className="text-left p-4 font-medium text-sm">日期</th>
+                  <th className="text-left p-4 font-medium text-sm">计划</th>
+                  <th className="text-left p-4 font-medium text-sm">金额</th>
+                  <th className="text-left p-4 font-medium text-sm">状态</th>
+                  <th className="text-left p-4 font-medium text-sm">发票</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {billingHistory.map((bill) => (
+                  <tr key={bill.id} data-testid={`billing-row-${bill.id}`}>
+                    <td className="p-4 text-sm">{bill.date}</td>
+                    <td className="p-4 text-sm">{bill.plan}</td>
+                    <td className="p-4 text-sm font-medium">¥{bill.amount.toLocaleString()}</td>
+                    <td className="p-4">
+                      <Badge variant={bill.status === '已支付' ? 'default' : 'destructive'}>
+                        {bill.status}
+                      </Badge>
+                    </td>
+                    <td className="p-4">
+                      {bill.invoiceUrl ? (
+                        <Button variant="ghost" size="sm" asChild data-testid={`button-download-${bill.id}`}>
+                          <a href={bill.invoiceUrl} target="_blank" rel="noopener noreferrer">
+                            <i className="fas fa-download mr-1"></i>下载
+                          </a>
+                        </Button>
+                      ) : (
+                        <Button variant="ghost" size="sm" disabled data-testid={`button-download-${bill.id}`}>
+                          <i className="fas fa-download mr-1"></i>下载
+                        </Button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="p-8 text-center text-muted-foreground">
+            <i className="fas fa-receipt text-4xl mb-4"></i>
+            <p className="text-lg mb-2">暂无账单记录</p>
+            <p className="text-sm">开始使用服务后，账单记录将显示在这里</p>
+          </div>
+        )}
       </Card>
 
       {/* Stripe Integration Notice */}
