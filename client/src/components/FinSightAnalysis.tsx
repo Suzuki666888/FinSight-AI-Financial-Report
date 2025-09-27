@@ -387,7 +387,7 @@ function ReportCard({ report, onExport, isExporting }: ReportCardProps) {
     <Card>
       <CardHeader>
         <div className="flex items-center justify-between">
-          <CardTitle className="text-lg">{report.companyName}</CardTitle>
+          <CardTitle className="text-lg truncate pr-2">{report.companyName}</CardTitle>
           <div className="flex items-center space-x-2">
             {getStatusIcon(report.processingStatus)}
             <span className="text-sm text-muted-foreground">
@@ -395,8 +395,8 @@ function ReportCard({ report, onExport, isExporting }: ReportCardProps) {
             </span>
           </div>
         </div>
-        <p className="text-sm text-muted-foreground">
-          {report.fileName} • {new Date(report.createdAt).toLocaleDateString('zh-CN')}
+        <p className="text-sm text-muted-foreground truncate">
+          <span className="truncate inline-block max-w-[60%]">{report.fileName}</span> • {new Date(report.createdAt).toLocaleDateString('zh-CN')}
         </p>
       </CardHeader>
       
