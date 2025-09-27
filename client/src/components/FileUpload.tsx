@@ -7,6 +7,7 @@ import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 import { apiRequest } from "@/lib/queryClient";
 import { isUnauthorizedError } from "@/lib/authUtils";
+import { useLocation } from "wouter";
 
 interface UploadOptions {
   generateSummary: boolean;
@@ -18,6 +19,7 @@ interface UploadOptions {
 export default function FileUpload() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [, setLocation] = useLocation();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [dragOver, setDragOver] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
@@ -45,6 +47,11 @@ export default function FileUpload() {
       setUploadedFile(null);
       setUploadProgress(0);
       queryClient.invalidateQueries({ queryKey: ["/api/financial-reports"] });
+      
+      // 跳转到分析结果页面
+      if (data.reportId) {
+        setLocation(`/analysis/${data.reportId}`);
+      }
     },
     onError: (error) => {
       if (isUnauthorizedError(error)) {

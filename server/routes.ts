@@ -77,12 +77,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.user.claims.sub;
       const file = req.file;
       
+      console.log('=== 文件上传开始 ===');
+      console.log('用户ID:', userId);
+      console.log('文件信息:', file ? {
+        originalname: file.originalname,
+        mimetype: file.mimetype,
+        size: file.size,
+        path: file.path
+      } : '无文件');
+      
       if (!file) {
+        console.log('错误：未选择文件');
         return res.status(400).json({ message: "未选择文件" });
       }
 
       // Track usage
       await storage.trackUsage(userId, 'file_upload');
+      console.log('用量追踪完成');
 
       // Create financial report record
       const reportData = {
@@ -98,16 +109,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       };
 
       const report = await storage.createFinancialReport(reportData);
+      console.log('数据库记录创建成功:', report.id);
 
       // Process file in background
+      console.log('开始后台处理文件:', report.id, file.path, file.mimetype);
       processFinancialReportAsync(report.id, file.path, file.mimetype);
 
       res.json({ 
         reportId: report.id,
         message: "文件上传成功，正在处理中..." 
       });
+      console.log('=== 文件上传API响应完成 ===');
     } catch (error) {
-      console.error("Upload error:", error);
+      console.error("=== 文件上传错误 ===", error);
       res.status(500).json({ message: "文件上传失败" });
     }
   });
@@ -552,27 +566,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
 // Background processing functions
 async function processFinancialReportAsync(reportId: string, filePath: string, mimeType: string) {
   try {
+    console.log(`=== 开始处理财务报告 ===`);
+    console.log(`报告ID: ${reportId}`);
+    console.log(`文件路径: ${filePath}`);
+    console.log(`MIME类型: ${mimeType}`);
+    
     let textContent = '';
     
     if (mimeType === 'application/pdf') {
+      console.log('处理PDF文件...');
       const dataBuffer = fs.readFileSync(filePath);
       const pdfData = await pdfParse(dataBuffer);
       textContent = pdfData.text;
+      console.log(`PDF文本提取完成，长度: ${textContent.length} 字符`);
     } else if (mimeType.includes('spreadsheet') || mimeType.includes('excel')) {
+      console.log('处理Excel文件...');
       const workbook = xlsx.readFile(filePath);
       const sheetName = workbook.SheetNames[0];
       const worksheet = workbook.Sheets[sheetName];
       textContent = xlsx.utils.sheet_to_csv(worksheet);
+      console.log(`Excel文本提取完成，长度: ${textContent.length} 字符`);
+    } else {
+      console.log(`不支持的文件类型: ${mimeType}`);
     }
 
     if (!textContent.trim()) {
+      console.log('错误：无法提取文件内容');
       throw new Error("无法提取文件内容");
     }
 
+    console.log('文本内容预览:', textContent.substring(0, 200) + '...');
+    
     // Analyze with OpenAI
+    console.log('开始调用DeepSeek API进行分析...');
     const analysis = await analyzeFinancialReport(textContent);
+    console.log('DeepSeek API分析完成:', {
+      summaryLength: analysis.summary.length,
+      riskScore: analysis.riskScore,
+      hasMetrics: !!analysis.keyMetrics
+    });
     
     // Update report with analysis results
+    console.log('更新数据库状态为已完成...');
     await storage.updateFinancialReportStatus(
       reportId,
       'completed',
@@ -585,17 +620,28 @@ async function processFinancialReportAsync(reportId: string, filePath: string, m
     const report = await storage.getFinancialReport(reportId);
     if (report) {
       await storage.trackUsage(report.userId, 'ai_analysis');
+      console.log('用量追踪完成 - AI分析');
     }
 
     // Clean up uploaded file
     fs.unlinkSync(filePath);
+    console.log('临时文件清理完成');
+    console.log('=== 财务报告处理完成 ===');
   } catch (error) {
-    console.error("Financial report processing error:", error);
+    console.error("=== 财务报告处理错误 ===");
+    console.error("错误详情:", error);
+    console.error("报告ID:", reportId);
+    console.error("文件路径:", filePath);
+    
     await storage.updateFinancialReportStatus(reportId, 'failed');
+    console.log('数据库状态已更新为失败');
+    
     // Clean up uploaded file
     if (fs.existsSync(filePath)) {
       fs.unlinkSync(filePath);
+      console.log('临时文件已清理');
     }
+    console.log('=== 财务报告处理结束（失败）===');
   }
 }
 

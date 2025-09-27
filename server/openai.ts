@@ -23,6 +23,10 @@ export interface FinancialAnalysisResult {
 
 export async function analyzeFinancialReport(reportText: string, companyName?: string): Promise<FinancialAnalysisResult> {
   try {
+    console.log('=== DeepSeek API分析开始 ===');
+    console.log('公司名称:', companyName || '未知');
+    console.log('文本长度:', reportText.length);
+    console.log('文本预览:', reportText.substring(0, 300) + '...');
     const prompt = `
 请分析以下财务报告内容，并提供详细的分析结果。公司名称：${companyName || '未知'}
 
@@ -46,6 +50,7 @@ ${reportText}
 }
 `;
 
+    console.log('发送DeepSeek API请求...');
     const response = await deepseek.chat.completions.create({
       model: "deepseek-chat",
       messages: [
@@ -60,8 +65,12 @@ ${reportText}
       ],
       response_format: { type: "json_object" },
     });
+    
+    console.log('DeepSeek API响应收到');
+    console.log('响应长度:', response.choices[0]?.message?.content?.length || 0);
 
     const result = JSON.parse(response.choices[0].message.content || '{}');
+    console.log('JSON解析成功:', result);
     
     return {
       summary: result.summary || "无法生成摘要",
@@ -78,7 +87,10 @@ ${reportText}
       recommendations: Array.isArray(result.recommendations) ? result.recommendations : [],
     };
   } catch (error) {
-    console.error("DeepSeek analysis error:", error);
+    console.error("=== DeepSeek API错误 ===");
+    console.error("错误类型:", (error as any)?.constructor?.name || 'Unknown');
+    console.error("错误消息:", (error as any)?.message || String(error));
+    console.error("错误堆栈:", (error as any)?.stack || 'No stack trace');
     throw new Error("财务分析失败，请稍后重试");
   }
 }

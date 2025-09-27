@@ -7,6 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import Landing from "@/pages/Landing";
 import Dashboard from "@/pages/Dashboard";
 import Subscribe from "@/pages/Subscribe";
+import AnalysisReport from "@/pages/AnalysisReport";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -32,6 +33,7 @@ function Router() {
         <>
           <Route path="/" component={Dashboard} />
           <Route path="/subscribe" component={Subscribe} />
+          <Route path="/analysis/:reportId" component={AnalysisReport} />
         </>
       )}
       <Route component={NotFound} />
