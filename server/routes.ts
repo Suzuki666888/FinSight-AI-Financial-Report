@@ -177,16 +177,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // File upload and analysis
   app.post('/api/upload/financial-report', isAuthenticated, upload.single('file'), async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user?.id || req.user?.claims?.sub;
       const file = req.file;
       
       console.log('=== 文件上传开始 ===');
-      console.log('用户ID:', userId);
+      console.log('用户ID:', userId ? '已认证' : '未认证');
       console.log('文件信息:', file ? {
-        originalname: file.originalname,
-        mimetype: file.mimetype,
         size: file.size,
-        path: file.path
+        type: file.mimetype
       } : '无文件');
       
       if (!file) {
@@ -238,7 +236,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get financial reports
   app.get('/api/financial-reports', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user?.id || req.user?.claims?.sub;
       const reports = await storage.getFinancialReportsByUser(userId);
       res.json(reports);
     } catch (error) {
@@ -250,7 +248,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get specific financial report
   app.get('/api/financial-reports/:id', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user?.id || req.user?.claims?.sub;
       const report = await storage.getFinancialReport(req.params.id);
       
       if (!report || report.userId !== userId) {
@@ -267,7 +265,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Reconciliation endpoints
   app.post('/api/reconciliation/upload', isAuthenticated, upload.single('file'), async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user?.id || req.user?.claims?.sub;
       const file = req.file;
       
       if (!file) {
@@ -289,7 +287,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get reconciliation records
   app.get('/api/reconciliation/records', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user?.id || req.user?.claims?.sub;
       const records = await storage.getReconciliationRecordsByUser(userId);
       res.json(records);
     } catch (error) {
@@ -301,7 +299,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get reconciliation stats
   app.get('/api/reconciliation/stats', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user?.id || req.user?.claims?.sub;
       const stats = await storage.getReconciliationStats(userId);
       res.json(stats);
     } catch (error) {
@@ -313,7 +311,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // User preferences
   app.get('/api/user/preferences', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user?.id || req.user?.claims?.sub;
       const preferences = await storage.getUserPreferences(userId);
       res.json(preferences || {});
     } catch (error) {
@@ -324,7 +322,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.put('/api/user/preferences', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user?.id || req.user?.claims?.sub;
       const preferences = await storage.upsertUserPreferences({
         userId,
         ...req.body,
@@ -339,7 +337,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Usage stats
   app.get('/api/usage/stats', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user?.id || req.user?.claims?.sub;
       const startDate = new Date(req.query.startDate as string || new Date().toISOString().slice(0, 7) + '-01');
       const endDate = new Date(req.query.endDate as string || new Date().toISOString());
       
@@ -374,7 +372,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Simplified billing history
   app.get('/api/billing/history', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user?.id || req.user?.claims?.sub;
       const user = await storage.getUser(userId);
       
       if (!user) {
@@ -425,7 +423,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Simplified subscription management endpoints
   app.post('/api/get-or-create-subscription', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user?.id || req.user?.claims?.sub;
       const { plan } = req.body;
       
       let user = await storage.getUser(userId);
@@ -450,7 +448,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Activate subscription with invitation code
   app.post('/api/activate-subscription', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user?.id || req.user?.claims?.sub;
       const { invitationCode, plan } = req.body;
       
       // Demo invitation codes
@@ -483,7 +481,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/market/quote/:symbol', isAuthenticated, async (req: any, res) => {
     try {
       const { symbol } = req.params;
-      const userId = req.user.claims.sub;
+      const userId = req.user?.id || req.user?.claims?.sub;
       
       await storage.trackUsage(userId, 'market_data_call');
       
@@ -497,7 +495,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/market/overview', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user?.id || req.user?.claims?.sub;
       await storage.trackUsage(userId, 'market_data_call');
       
       const overview = await getMarketOverview();
@@ -512,7 +510,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { symbol } = req.params;
       const { days = 30 } = req.query;
-      const userId = req.user.claims.sub;
+      const userId = req.user?.id || req.user?.claims?.sub;
       
       await storage.trackUsage(userId, 'market_data_call');
       
@@ -527,7 +525,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/market/company/:symbol', isAuthenticated, async (req: any, res) => {
     try {
       const { symbol } = req.params;
-      const userId = req.user.claims.sub;
+      const userId = req.user?.id || req.user?.claims?.sub;
       
       await storage.trackUsage(userId, 'market_data_call');
       
@@ -543,7 +541,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { symbol, indicator } = req.params;
       const { period = 14 } = req.query;
-      const userId = req.user.claims.sub;
+      const userId = req.user?.id || req.user?.claims?.sub;
       
       await storage.trackUsage(userId, 'market_data_call');
       
@@ -562,7 +560,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/market/search', isAuthenticated, async (req: any, res) => {
     try {
       const { q } = req.query;
-      const userId = req.user.claims.sub;
+      const userId = req.user?.id || req.user?.claims?.sub;
       
       if (!q) {
         return res.status(400).json({ message: "搜索关键词不能为空" });
@@ -582,7 +580,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/news/financial', isAuthenticated, async (req: any, res) => {
     try {
       const { query, category = 'business', page = 1, pageSize = 20 } = req.query;
-      const userId = req.user.claims.sub;
+      const userId = req.user?.id || req.user?.claims?.sub;
       
       await storage.trackUsage(userId, 'news_api_call');
       
@@ -604,7 +602,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { symbol } = req.params;
       const { companyName, days = 7, pageSize = 10 } = req.query;
-      const userId = req.user.claims.sub;
+      const userId = req.user?.id || req.user?.claims?.sub;
       
       await storage.trackUsage(userId, 'news_api_call');
       
@@ -624,7 +622,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/news/market', isAuthenticated, async (req: any, res) => {
     try {
       const { topics, pageSize = 15 } = req.query;
-      const userId = req.user.claims.sub;
+      const userId = req.user?.id || req.user?.claims?.sub;
       
       await storage.trackUsage(userId, 'news_api_call');
       
@@ -640,7 +638,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/news/crypto', isAuthenticated, async (req: any, res) => {
     try {
       const { pageSize = 10 } = req.query;
-      const userId = req.user.claims.sub;
+      const userId = req.user?.id || req.user?.claims?.sub;
       
       await storage.trackUsage(userId, 'news_api_call');
       
@@ -655,7 +653,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/news/economy', isAuthenticated, async (req: any, res) => {
     try {
       const { pageSize = 10 } = req.query;
-      const userId = req.user.claims.sub;
+      const userId = req.user?.id || req.user?.claims?.sub;
       
       await storage.trackUsage(userId, 'news_api_call');
       
