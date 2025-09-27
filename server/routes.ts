@@ -212,8 +212,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let totalUsage = 0;
       
       stats.forEach(stat => {
-        usageByType[stat.usageType] = (usageByType[stat.usageType] || 0) + stat.usageCount;
-        totalUsage += stat.usageCount;
+        const count = stat.usageCount || 0;
+        usageByType[stat.usageType] = (usageByType[stat.usageType] || 0) + count;
+        totalUsage += count;
       });
       
       // Get user subscription plan to determine limits
@@ -232,37 +233,49 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Billing history
+  // Simplified billing history
   app.get('/api/billing/history', isAuthenticated, async (req: any, res) => {
     try {
-      if (!stripe) {
-        return res.status(503).json({ 
-          message: "支付服务暂时不可用，请联系管理员配置支付密钥" 
-        });
-      }
-
       const userId = req.user.claims.sub;
       const user = await storage.getUser(userId);
       
-      if (!user || !user.stripeCustomerId) {
+      if (!user) {
         return res.json([]);
       }
 
-      // Get invoices from Stripe
-      const invoices = await stripe.invoices.list({
-        customer: user.stripeCustomerId,
-        limit: 20,
-      });
-
-      const billingHistory = invoices.data.map(invoice => ({
-        id: invoice.id,
-        date: new Date(invoice.created * 1000).toISOString().split('T')[0],
-        plan: invoice.lines.data[0]?.description || '未知套餐',
-        amount: (invoice.amount_paid || 0) / 100, // Convert from cents
-        status: invoice.status === 'paid' ? '已支付' : 
-                invoice.status === 'open' ? '待支付' : '失败',
-        invoiceUrl: invoice.hosted_invoice_url,
-      }));
+      // Generate demo billing history based on subscription
+      const billingHistory = [];
+      
+      if (user.subscriptionStatus === 'active') {
+        const now = new Date();
+        const amount = user.subscriptionPlan === 'enterprise' ? 2999 : 
+                     user.subscriptionPlan === 'professional' ? 999 : 199;
+        
+        // Add current month billing
+        billingHistory.push({
+          id: `bill_${userId.slice(0, 8)}_${now.getMonth() + 1}`,
+          date: now.toISOString().split('T')[0],
+          plan: user.subscriptionPlan === 'enterprise' ? '企业版' : 
+                user.subscriptionPlan === 'professional' ? '专业版' : '基础版',
+          amount,
+          status: '已支付',
+          invoiceUrl: null
+        });
+        
+        // Add previous month if user has been active
+        if (user.createdAt && new Date(user.createdAt) < new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000)) {
+          const lastMonth = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+          billingHistory.push({
+            id: `bill_${userId.slice(0, 8)}_${lastMonth.getMonth() + 1}`,
+            date: lastMonth.toISOString().split('T')[0],
+            plan: user.subscriptionPlan === 'enterprise' ? '企业版' : 
+                  user.subscriptionPlan === 'professional' ? '专业版' : '基础版',
+            amount,
+            status: '已支付',
+            invoiceUrl: null
+          });
+        }
+      }
 
       res.json(billingHistory);
     } catch (error) {
@@ -271,57 +284,59 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Stripe subscription endpoints
+  // Simplified subscription management endpoints
   app.post('/api/get-or-create-subscription', isAuthenticated, async (req: any, res) => {
     try {
-      if (!stripe) {
-        return res.status(503).json({ 
-          message: "支付服务暂时不可用，请联系管理员配置支付密钥" 
-        });
-      }
-
       const userId = req.user.claims.sub;
-      let user = await storage.getUser(userId);
+      const { plan } = req.body;
       
+      let user = await storage.getUser(userId);
       if (!user) {
         return res.status(404).json({ message: "用户不存在" });
       }
 
-      if (user.stripeSubscriptionId) {
-        const subscription = await stripe.subscriptions.retrieve(user.stripeSubscriptionId);
-        res.json({
-          subscriptionId: subscription.id,
-          clientSecret: (subscription.latest_invoice as any)?.payment_intent?.client_secret,
-        });
-        return;
-      }
+      // For demo purposes, upgrade immediately without payment
+      await storage.updateUserSubscription(userId, plan, 'active');
       
-      if (!user.email) {
-        return res.status(400).json({ message: "用户邮箱信息缺失" });
-      }
-
-      const customer = await stripe.customers.create({
-        email: user.email,
-        name: `${user.firstName || ''} ${user.lastName || ''}`.trim(),
-      });
-
-      const subscription = await stripe.subscriptions.create({
-        customer: customer.id,
-        items: [{
-          price: process.env.STRIPE_PRICE_ID || 'price_default',
-        }],
-        payment_behavior: 'default_incomplete',
-        expand: ['latest_invoice.payment_intent'],
-      });
-
-      await storage.updateUserStripeInfo(userId, customer.id, subscription.id);
-  
       res.json({
-        subscriptionId: subscription.id,
-        clientSecret: (subscription.latest_invoice as any)?.payment_intent?.client_secret,
+        success: true,
+        message: `已成功升级到${plan === 'professional' ? '专业版' : plan === 'enterprise' ? '企业版' : '基础版'}`,
+        plan
       });
     } catch (error: any) {
       console.error("Subscription error:", error);
+      res.status(400).json({ error: { message: error.message } });
+    }
+  });
+
+  // Activate subscription with invitation code
+  app.post('/api/activate-subscription', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { invitationCode, plan } = req.body;
+      
+      // Demo invitation codes
+      const validCodes: {[key: string]: string} = {
+        'FINAI2024BASIC': 'basic',
+        'FINAI2024PRO': 'professional', 
+        'FINAI2024ENT': 'enterprise',
+        'DEMO123': 'professional'
+      };
+      
+      if (!validCodes[invitationCode]) {
+        return res.status(400).json({ message: "无效的邀请码" });
+      }
+      
+      const activatedPlan = validCodes[invitationCode];
+      await storage.updateUserSubscription(userId, activatedPlan, 'active');
+      
+      res.json({
+        success: true,
+        message: `邀请码验证成功！已激活${activatedPlan === 'professional' ? '专业版' : activatedPlan === 'enterprise' ? '企业版' : '基础版'}`,
+        plan: activatedPlan
+      });
+    } catch (error: any) {
+      console.error("Activation error:", error);
       res.status(400).json({ error: { message: error.message } });
     }
   });

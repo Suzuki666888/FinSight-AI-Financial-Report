@@ -2,7 +2,7 @@ import OpenAI from "openai";
 
 // Using DeepSeek API which is OpenAI-compatible
 const deepseek = new OpenAI({ 
-  apiKey: process.env.DEEPSEEK_API_KEY,
+  apiKey: process.env.DEEPSEEK_API_KEY || "demo-key-for-testing",
   baseURL: "https://api.deepseek.com/v1"
 });
 

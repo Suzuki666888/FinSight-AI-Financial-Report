@@ -43,21 +43,15 @@ export default function SubscriptionSection() {
 
   const upgradeMutation = useMutation({
     mutationFn: async (plan: string) => {
-      // In real implementation, this would create a new subscription or update existing one
       const response = await apiRequest("POST", "/api/get-or-create-subscription", { plan });
       return response.json();
     },
     onSuccess: (data) => {
-      if (data.clientSecret) {
-        // Redirect to subscription page with new plan
-        setLocation("/subscribe");
-      } else {
-        toast({
-          title: "升级成功",
-          description: "您的订阅计划已成功升级",
-        });
-        queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
-      }
+      toast({
+        title: "升级成功",
+        description: data.message || "您的订阅计划已成功升级",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
     },
     onError: (error) => {
       if (isUnauthorizedError(error)) {
@@ -84,21 +78,13 @@ export default function SubscriptionSection() {
   };
 
   const handleManageBilling = () => {
-    // In real implementation, this would redirect to Stripe customer portal
-    toast({
-      title: "功能开发中",
-      description: "账单管理功能正在开发中",
-    });
+    setLocation("/subscribe");
   };
 
   const handleCancelSubscription = () => {
-    // In real implementation, this would cancel the Stripe subscription
     if (window.confirm("确定要取消订阅吗？取消后将失去所有高级功能。")) {
-      toast({
-        title: "取消订阅",
-        description: "您的订阅已取消，将在当前计费周期结束后生效",
-        variant: "destructive",
-      });
+      // For simplified system, just downgrade to basic plan
+      upgradeMutation.mutate('basic');
     }
   };
 
@@ -414,14 +400,14 @@ export default function SubscriptionSection() {
         )}
       </Card>
 
-      {/* Stripe Integration Notice */}
+      {/* Subscription Management Notice */}
       <Card className="p-4 bg-accent/30">
         <div className="flex items-start space-x-3">
           <i className="fas fa-info-circle text-chart-1 mt-1"></i>
           <div>
-            <div className="font-medium mb-1">安全支付</div>
+            <div className="font-medium mb-1">订阅管理</div>
             <div className="text-sm text-muted-foreground">
-              所有支付通过 Stripe 安全处理。我们不会存储您的信用卡信息。
+              可通过邀请码激活高级功能，或联系销售团队获取企业方案。如需升级或变更方案，请访问订阅页面。
             </div>
           </div>
         </div>
