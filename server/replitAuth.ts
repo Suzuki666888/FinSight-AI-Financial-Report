@@ -102,14 +102,22 @@ export async function setupAuth(app: Express) {
   passport.deserializeUser((user: Express.User, cb) => cb(null, user));
 
   app.get("/api/login", (req, res, next) => {
-    passport.authenticate(`replitauth:${req.hostname}`, {
+    // 获取第一个可用的域名作为策略名（开发环境中localhost无效）
+    const replitDomain = process.env.REPLIT_DOMAINS!.split(",")[0];
+    const strategyName = `replitauth:${replitDomain}`;
+    
+    passport.authenticate(strategyName, {
       prompt: "login consent",
       scope: ["openid", "email", "profile", "offline_access"],
     })(req, res, next);
   });
 
   app.get("/api/callback", (req, res, next) => {
-    passport.authenticate(`replitauth:${req.hostname}`, {
+    // 获取第一个可用的域名作为策略名（开发环境中localhost无效）
+    const replitDomain = process.env.REPLIT_DOMAINS!.split(",")[0];
+    const strategyName = `replitauth:${replitDomain}`;
+    
+    passport.authenticate(strategyName, {
       successReturnToOrRedirect: "/",
       failureRedirect: "/api/login",
     })(req, res, next);
