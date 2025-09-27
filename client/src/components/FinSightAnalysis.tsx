@@ -14,6 +14,25 @@ import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
 import { FileText, Upload, Download, TrendingUp, AlertTriangle, Target, BarChart3, DollarSign, Activity } from "lucide-react";
 
+// Helper functions for styling
+const getRatingColor = (rating: string) => {
+  switch (rating) {
+    case 'A': return 'bg-green-500';
+    case 'B': return 'bg-blue-500';
+    case 'C': return 'bg-yellow-500';
+    case 'D': return 'bg-orange-500';
+    case 'F': return 'bg-red-500';
+    default: return 'bg-gray-500';
+  }
+};
+
+const getRiskColor = (score: number) => {
+  if (score <= 20) return 'text-green-600';
+  if (score <= 40) return 'text-yellow-600';
+  if (score <= 60) return 'text-orange-600';
+  return 'text-red-600';
+};
+
 interface AnalysisReport {
   id: string;
   fileName: string;
@@ -201,23 +220,6 @@ export default function FinSightAnalysis() {
     }
   };
 
-  const getRatingColor = (rating: string) => {
-    switch (rating) {
-      case 'A': return 'bg-green-500';
-      case 'B': return 'bg-blue-500';
-      case 'C': return 'bg-yellow-500';
-      case 'D': return 'bg-orange-500';
-      case 'F': return 'bg-red-500';
-      default: return 'bg-gray-500';
-    }
-  };
-
-  const getRiskColor = (score: number) => {
-    if (score <= 20) return 'text-green-600';
-    if (score <= 40) return 'text-yellow-600';
-    if (score <= 60) return 'text-orange-600';
-    return 'text-red-600';
-  };
 
   if (isLoading) {
     return (
